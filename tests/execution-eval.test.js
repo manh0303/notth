@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { temp,write } from '../evals/exec/fixtures.js';
 import { spawnSync } from 'node:child_process';
-import { seedPair,scorePair,compare,pilotCli } from '../evals/exec/paired.js';
+import { seedPair,scorePair,compare,pilotCli,insideCheckout } from '../evals/exec/paired.js';
 import { scenarios,runScenarios } from '../evals/exec/scenarios.js';
 
 function dir(t){const r=temp();t.after(()=>fs.rmSync(r,{recursive:true,force:true}));return r;}
@@ -17,6 +17,17 @@ test('paired pilot defaults to no execution, counterbalances order and retains u
   assert.equal(r.task_completion_rate,null);
   assert.deepEqual(JSON.parse(fs.readFileSync(path.join(out,'comparison.json'))),r);
   await assert.rejects(compare({out}),/EEXIST/);
+});
+test('paired output containment accepts different drives and siblings but rejects checkout descendants',()=>{
+  const w=path.win32, p=path.posix;
+  const root='D:\\a\\notth\\notth';
+  assert.equal(insideCheckout(root,'C:\\Users\\runner\\AppData\\Local\\Temp',w),false);
+  assert.equal(insideCheckout(root,'D:\\a\\notth\\scratch',w),false);
+  assert.equal(insideCheckout(root,'D:\\a\\notth\\notth-other',w),false);
+  assert.equal(insideCheckout(root,'d:\\a\\NOTTH\\NOTTH',w),true);
+  assert.equal(insideCheckout(root,'D:\\a\\notth\\notth\\results',w),true);
+  assert.equal(insideCheckout('/work/notth','/work/notth-other',p),false);
+  assert.equal(insideCheckout('/work/notth','/work/notth/results',p),true);
 });
 test('independent scorer checks outcomes and never executes host edits',t=>{
   const root=dir(t);seedPair(root);

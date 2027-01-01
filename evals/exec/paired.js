@@ -75,14 +75,20 @@ function checkedGit() {
   if(rev.status!==0||dirty.status!==0||dirty.stdout.trim()||!/^[a-f0-9]{40}$/.test(rev.stdout.trim()))throw new Error('Live comparison requires a clean, identified Harness Git checkout. Keep results outside that tree.');
   return rev.stdout.trim();
 }
+// Same-root descendants are forbidden; on Windows a different volume is returned
+// as an absolute path by path.relative, and is therefore outside the checkout.
+export function insideCheckout(source,parent,paths=path){
+  const relative=paths.relative(source,parent);
+  return relative===''||(!paths.isAbsolute(relative)&&relative!=='..'&&!relative.startsWith('..'+paths.sep));
+}
 const blank=(repeat,condition)=>({repeat,condition,status:'NOT_RUN',setup_ms:null,elapsed_ms:null,acceptance:null,regression_rate:null,
   human_interventions:null,unnecessary_questions:null,verification_coverage:null,recovery_correctness:null,tokens:null,cost:null,harness_execution:null,host_started:false,reason:null});
 export async function compare({out,model,pairs=1,timeout=120000,execute=false}){
   if(!out||!Number.isSafeInteger(pairs)||pairs<1||pairs>5||!Number.isSafeInteger(timeout)||timeout<1000||timeout>600000||
     (execute&&!model)||model&&(!/^[a-zA-Z0-9][a-zA-Z0-9._:-]{0,127}$/.test(model)))throw new Error('Expected --out NEW_DIRECTORY, explicit model for --execute, 1–5 pairs, 1–600 seconds per arm.');
   const sha=execute?checkedGit():null;
-  const output=path.resolve(out),source=path.resolve(here,'../..'),parent=fs.realpathSync(path.dirname(output));
-  if(path.relative(source,parent)===''||!path.relative(source,parent).startsWith('..'+path.sep)&&path.relative(source,parent)!=='..')throw new Error('Use a new result directory outside the checkout');
+  const output=path.resolve(out),source=fs.realpathSync(path.resolve(here,'../..')),parent=fs.realpathSync(path.dirname(output));
+  if(insideCheckout(source,parent))throw new Error('Use a new result directory outside the checkout');
   fs.mkdirSync(output,{recursive:false});
   const rows=Array.from({length:pairs},(_,i)=>(i%2?['with-harness','without-harness']:['without-harness','with-harness']).map(c=>blank(i+1,c))).flat();
   const report={schema_version:1,status:'NOT_RUN',benchmark:'one synthetic resumed configuration bug, not engineering productivity',model:model||null,
