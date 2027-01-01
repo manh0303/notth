@@ -1,6 +1,6 @@
 # Adaptive verification and TechSpec
 
-The CLI supplies a read-only metadata plan and evidence consistency checks. Your AI host inspects scoped code/contracts and runs authorized application tests. The CLI does not install missing frameworks or execute shell/network/model calls.
+The advisory `verify` CLI supplies a read-only metadata plan and evidence consistency checks. The separate opt-in `run verify` path executes explicitly approved local commands; it never installs missing frameworks or calls a model. Your AI host inspects scoped code/contracts, handles authorization, and repairs failures.
 
 ```sh
 aih init --capabilities product
@@ -10,6 +10,93 @@ aih new-doc techspec --report verification/report.json
 ```
 
 Plain `aih verify` and `--scope all` retain their advisory checklist behavior. `--adaptive` and report validation require an intact snapshot; metadata discovery uses the installed CLI's registered detector. Update a reviewed bundle first. `--report` is project-relative; evidence paths are also relative to the project root, not the report directory. Existing TechSpec files are never overwritten. New drafts follow existing artifacts.json routes, including external host handoffs. No new config is needed.
+
+## Opt-in execution and completion
+
+Use a CLI built from this feature branch until a matching release is published. In an isolated
+consumer, with Node.js 22+ and the required project toolchain already installed, a host can prepare a
+small verification plan instead of an OpenSpec change for a QUICK bug fix. STANDARD/FULL changes
+can use the same runner with an existing OpenSpec change and enforced workflow prerequisites.
+
+For example, in a disposable Node project with `order.test.mjs`, add named commands to the existing
+project-owned `.notth/environment.json` (preserve any existing entries):
+
+```json
+{
+  "schema_version": 1,
+  "tools": {"node": {"executable": "node"}},
+  "files": {},
+  "commands": {"unit": {"tool": "node", "args": ["--test", "order.test.mjs"]}},
+  "bug_evidence": null
+}
+```
+
+Create the optional project-owned `.notth/verification-policy.json` with the agreed acceptance
+criterion and which checks are required to cover it:
+
+```json
+{
+  "schema_version": 1,
+  "changes": {
+    "fix-order": {
+      "acceptance": [{"id": "AC-1", "description": "Rejected orders do not change the total"}],
+      "checks": [{"id": "unit", "kind": "test", "required": true,
+        "criteria": ["AC-1"], "cwd": ".", "timeout_ms": 10000}]
+    }
+  }
+}
+```
+
+The host should inspect the selected test and actual implementation, not merely declare a test
+covers a requirement. Preview, review the exact executable, arguments, scope and approved test
+code, then explicitly authorize the plan in the host or with the operator:
+
+```sh
+aih run verify --change fix-order --dry-run --format human
+# Replace APPROVED_DIGEST with the exact digest from the reviewed preview:
+aih run verify --change fix-order --approve APPROVED_DIGEST --format json
+aih gate fix-order --stage review --format human
+```
+
+Dry-run does not execute. Only `run verify` with the current reviewed digest invokes the subprocess;
+`gate` never runs application commands. The default unnamed scope is `quick`. The digest binds the
+plan to the current local source and project, but does not authenticate user approval. If the agent
+repairs code, preview again for the new source, use authorization appropriate to that plan, rerun, and
+check the gate. Do not change acceptance criteria or remove tests merely to pass. Required tests must
+run and show passing tests; an exit 0 with no tests or skipped tests is not sufficient. Optional
+checks cannot substitute for a required application test. The host handles repair, not the runner.
+
+Exit status `0`: approved run passed, successful plan preview, or eligible gate (distinguish the JSON
+status); `1`: failure/NOT_RUN/STALE; `2`: blocked or invalid invocation. Gate is the completion decision:
+a runner pass alone is not a workflow approval. Reports are kept in `.notth/runs/<change-id>/`
+with a start and result record per attempt (ignored by Git by default). A newer incomplete attempt
+blocks completion; historical passes never override the latest attempt. A repeated identical failure
+or exhausted retry budget stops the repair loop, and missing tools/permissions/dependencies are
+reported for inspection rather than installed or blindly retried. The optional integer `review_cycle`
+can be advanced only after a deliberate new review of the failure and unchanged acceptance, not
+as an automatic retry.
+
+Examples of literal command declarations: `node --test`, `npm test`, `pnpm test`, `python -m pytest`,
+`mvn -o test`, and `gradle --offline test`. Only supported invocation forms are accepted; build
+wrappers that may download a tool and Windows `.cmd`/`.bat` launchers are blocked rather than invoked
+through a shell. Prepare the dependency cache separately, with explicit authorization. The runner
+reports bounded structured test counts and failure identifiers, not a complete raw log. It is not a
+sandbox: a trusted command may execute its test code, scripts and plugins with caller permissions.
+Use isolated fixtures, no production access, and review evidence before sharing it. Local source
+fingerprints include tracked and untracked working files and project-local configuration (aggregate
+digest only), but exclude known generated/dependency directories and local runtime records. They
+fail closed on unsupported entries or size limits (32 MiB/file, 256 MiB total, 20,000 files). They
+cannot attest installed system binaries, dependency caches, OS environment or external service state.
+Timeout and cancellation stop the local process; POSIX groups are handled, but Windows descendant
+process containment is not guaranteed. Use actual host/job isolation.
+A matching local receipt is not independently authenticated execution or proof of semantic coverage.
+
+For a full change, use `aih gate <id> --stage deliver`; earlier required stages and recorded review
+approval matter in addition to verification. See [workflow contracts](workflow-contract.md). Native
+hooks only contribute supported context/recovery events, not universal enforcement of model behavior.
+When hooks are absent, the same CLI sequence is the fallback. A CI/user can require a zero exit from
+the strict gate rather than accepting the host's prose claim. No model key, daemon, or additional
+database is required.
 
 ## Discovery and scope
 

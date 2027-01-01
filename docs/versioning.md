@@ -2,6 +2,20 @@
 
 ## Current upgrade procedure
 
+## Execution-oriented candidate
+
+Use the matching reviewed CLI and preview `aih update --dry-run` before applying and running
+`aih check`. The optional project-owned `verification-policy.json` is not required for legacy
+advisory commands; old verification declarations are not promoted to executed evidence. Strict
+review/delivery require current evidence; enforced workflow prerequisites are intentionally stronger.
+The runner records local attempt history under `.notth/runs/`, ignored by Git by default; preserve it
+with project backup and do not treat config-only backup as a recovery of execution history. Existing
+user configs and OpenSpec changes are preserved. Roll back the consumer snapshot with the matching
+CLI; retain new local policy and history for inspection, never silently reinterpret historical passes.
+The installer, update and native hooks do not execute verification. No version bump, publishing or
+release is performed in this feature change. [Usage and limitations](adaptive-verification.md).
+
+
 Cross-host activation: the supporting CLI expands opt-in `--session-hooks` bridges and adds
 `activation --host --session` plus check/doctor diagnostics. Run reviewed update --dry-run, then
 update --host <host> --session-hooks and reload/trust the host. Plain updates do not add registrations.

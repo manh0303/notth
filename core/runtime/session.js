@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { safe, stat, digest, encode, isObject, SLUG, HarnessError, guard, transaction } from './files.js';
 import { latest, freshness, validateCapture } from './provenance.js';
+import { executionReference } from './run-state.js';
 
 const MAX = 1024 * 1024;
 const HASH = /^[a-f0-9]{64}$/;
@@ -23,7 +24,7 @@ export function runtimeIntegrity(root) {
   const bytes = read(root, '.notth/lock.json', 4 * MAX); requireThat(bytes, 'install NOTTH first');
   const lock = json(bytes);
   requireThat(lock.schema_version === 1 && isObject(lock.files) && digest(encode(lock.files)) === lock.bundle_sha256, 'invalid installation lock');
-  for (const name of ['files.js', 'provenance.js', 'session.js', 'hook.js', 'package.json']) {
+  for (const name of ['files.js', 'provenance.js', 'run-state.js', 'session.js', 'hook.js', 'package.json']) {
     const file = '.notth/core/runtime/' + name, data = read(root, file);
     requireThat(data && HASH.test(lock.files[file] ?? '') && digest(data) === lock.files[file], 'runtime is missing or modified; review update/check');
   }
@@ -142,16 +143,18 @@ export function compactionPlan(root, changeId, { budget = 8000 } = {}) {
   if (checkpoint?.operations.some(op => op.status !== 'completed')) issues.push('Inspect prepared/unknown operations before retrying side effects.');
   if (checkpoint?.blockers.length) issues.push('Resolve or scope around recorded blockers.');
   const changeDecisions = get(base + 'decisions.json', true);
+  const execution = executionReference(root, changeId);
   const payload = { schema_version: 1, kind: 'durable-state-capsule', change_id: changeId, bundle_sha256: lock.bundle_sha256,
     inputs, intent: context?.intent ?? null, local_facts: local, decisions, change_decisions: changeDecisions,
-    trace: context?.links ?? [], sources, checkpoint, issues,
+    trace: context?.links ?? [], sources, checkpoint, issues, ...(execution ? { execution } : {}),
     boundary: 'Visible durable project state only. Native host owns conversation compaction. No internal reasoning, authority or remote execution is restored.' };
   redact(payload);
   const bytes = encode(payload), fits = bytes.length <= budget;
   return { status: !fits || issues.length ? 'blocked' : 'ok', change_id: changeId, budget_bytes: budget, required_bytes: bytes.length,
     fits, capsule_sha256: digest(bytes), capsule: fits ? payload : null, source: 'canonical project state', history_compacted: false,
     next_action: !fits ? 'Essential state exceeds budget; narrow task scope or raise the explicit budget. Nothing was dropped.'
-      : issues.length ? 'Reconcile the listed issues before dependent work; current user authorization still applies.' : checkpoint.next_action };
+      : issues.length ? 'Reconcile the listed issues before dependent work; current user authorization still applies.'
+      : execution ? 'Read the current gate before relying on recorded verification: aih gate ' + changeId : checkpoint.next_action };
 }
 export function recordCompaction(root, changeId, options = {}) {
   return guard(root, () => {

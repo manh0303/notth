@@ -3,7 +3,9 @@ import path from 'node:path';
 import { safe, stat, SLUG, isObject, HarnessError, readJson } from './files.js';
 import { readConfig } from './project-config.js';
 import { artifactImpact } from './artifacts.js';
-import { loadWorkflow, readApprovals } from './workflow.js';
+import { loadWorkflow, readApprovals, prerequisiteStages } from './workflow.js';
+
+import { verificationGate } from './execution-gate.js';
 
 const text = s => typeof s === 'string' && s.trim().length > 0;
 const draft = s => /\b(?:TODO|TBD|FIXME)\b|\{\{[^}]+\}\}/i.test(s);
@@ -133,16 +135,43 @@ export function ready(root, id, stage = 'implement', workflowId) {
   const source = path.join(root, '.notth');
   if (legacy) {
     if (stat(safe(source, 'core/workflows/spec-to-code.workflow.json'))) loadWorkflow(source, 'spec-to-code', lock?.capabilities ?? []);
-    return structuralReady(root, id, stage);
+    const current = stage === 'review' && (stat(safe(root, '.notth/verification-policy.json')) ||
+      stat(path.dirname(safe(root, '.notth/runs/' + id + '/.probe'))));
+    if (!current) return { ...structuralReady(root, id, stage), mode: 'advisory', completion_allowed: false };
+    const execution = verificationGate(root, id);
+    const result = structuralReady(root, id, stage, ['spec-structure', 'decisions-resolved', 'tasks-complete', 'artifact-impact']);
+    result.problems.push(...execution.problems);
+    result.status = result.problems.length ? 'blocked' : 'ready';
+    result.next_steps = [result.status === 'blocked' ? 'Resolve structural problems and recheck verification.' : 'Enter review; use gate to check completion eligibility.'];
+    return { ...result, mode: 'entry', verification: execution, completion_allowed: false };
   }
   const workflow = loadWorkflow(source, workflowId ?? 'spec-to-code', lock?.capabilities ?? []);
   const selected = workflow.stages.find(s => s.id === stage);
   if (!selected) throw new HarnessError('Invalid readiness stage: ' + stage);
-  const checks = selected.entry_gate?.deterministic ?? [];
-  const result = structuralReady(root, id, stage, checks);
+  const ancestors = prerequisiteStages(workflow, selected.id), stages = [...ancestors, selected];
+  const checks = [...new Set(stages.flatMap(s => s.entry_gate?.deterministic ?? []))];
+  const strict = workflow.id === 'spec-to-code' && ['review','deliver','archive'].includes(stage);
+  // In the enforced workflow, evidence comes from an actual run, never verification.json.
+  const result = structuralReady(root, id, stage, strict ? checks.filter(c => c !== 'verification-evidence') : checks);
+  result.prerequisites = ancestors.map(s => s.id);
+  result.mode = 'entry'; result.completion_allowed = false;
+  if (strict) {
+    result.verification = verificationGate(root, id);
+    result.problems.push(...result.verification.problems);
+    if (workflow.stages.find(s => s.id === 'review')?.approval?.role !== 'reviewer' ||
+        workflow.stages.find(s => s.id === 'deliver')?.entry_gate?.approval_from !== 'review')
+      result.problems.push('Installed workflow predates strict delivery: review and apply the harness update.');
+  }
   const approvals = readApprovals(root, 'openspec/changes/' + id, workflow);
-  const from = selected.entry_gate?.approval_from;
-  if (from && !approvals.some(a => a.stage === from && a.role === workflow.stages.find(s => s.id === from).approval.role)) result.problems.push('Missing recorded approval from ' + from);
+  if (strict && selected.id === 'review') result.review_completed = Boolean(result.verification.review_ref &&
+    approvals.some(a => a.stage === 'review' && a.role === selected.approval?.role && a.source_ref === result.verification.review_ref));
+  for (const from of new Set([...ancestors.filter(s => s.approval).map(s => s.id),
+    ...stages.map(s => s.entry_gate?.approval_from).filter(Boolean)])) {
+    const record = approvals.find(a => a.stage === from && a.role === workflow.stages.find(s => s.id === from).approval.role);
+    if (!record) result.problems.push('Missing recorded approval from ' + from);
+    else if (strict && from === 'review' && record.source_ref !== result.verification.review_ref)
+      result.problems.push('Review approval is not bound to the current passing verification run.');
+  }
   if (checks.includes('outputs-present')) {
     for (const file of workflow.stages.flatMap(s => s.outputs ?? [])) {
       const relative = workflow.id === 'spec-to-code' ? 'openspec/changes/' + id + '/' + file : file;

@@ -2,7 +2,9 @@
 
 **English** · [Tiếng Việt](docs/i18n/README.vi.md) · [简体中文](docs/i18n/README.zh-CN.md) · [Español](docs/i18n/README.es.md)
 
-Reusable agent workflows for software development: **Requirements → Design → Code → Test → Review.**
+A local harness for existing coding agents: **Understand → Implement → Verify → Repair → Complete.**
+
+NOTTH does not replace the coding agent or require a separate model API. Its opt-in execution mode runs approved local project checks, produces structured feedback, and evaluates a source-bound completion gate. Existing advisory workflows remain available.
 
 Give an idea, existing docs or a change request to your AI coding tool. NOTTH helps it inspect the project, clarify open decisions, implement accepted scope and maintain relevant specs/docs. Use only the roles and skills the task needs.
 
@@ -22,7 +24,7 @@ npx --yes @manhd_d/notth init --host codex
 Set `--host` to `codex`, `claude-code`, `cursor`, `copilot`, `gemini-cli`, `kiro`, `opencode` or `windsurf`.
 Choose the one tool you use; NOTTH installs only its required bridge.
 [Shared setup and migration](docs/tool-portability.md).
-In your first AI session, invoke **harness-start** if the host exposes it, or send:
+Open the project in your coding agent and describe the task. If the host does not load the project instructions, invoke **harness-start** if exposed, or send:
 
 > Read .agents/skills/harness-start/SKILL.md and follow it for this project. My task: [task].
 
@@ -44,7 +46,7 @@ registration and local receipts do not prove a real host ran them or saved task 
 
 ## Daily use
 
-After the first-session entry point is loaded, describe the outcome:
+Describe the outcome in the project chat:
 
 - “Fix this bug and show the regression check.”
 - “Add filtered export; preserve current permissions and prepare a PR.”
@@ -52,6 +54,8 @@ After the first-session entry point is loaded, describe the outcome:
 
 The agent chooses the necessary depth, reuses confirmed decisions and reports completed work,
 blockers and the next action. You do not need to select roles or gates.
+
+For the execution-oriented candidate, see [approved verification and completion](docs/adaptive-verification.md). A registry release is not implied by this branch; commands require the matching CLI. For small tasks, use a focused change and relevant checks rather than a full OpenSpec ceremony.
 
 [Short prompts & troubleshooting](docs/simple-use.md) · [pip/offline](docs/python-installation.md) · [Settings & backup](docs/configuration-backup.md).
 Project configuration lives in `.notth/`; [upgrade an existing installation](docs/notth-migration.md#project-folder-harness--notth).

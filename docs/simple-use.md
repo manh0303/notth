@@ -8,7 +8,8 @@ npx --yes @manhd_d/notth init --host codex
 
 Use the same reviewed CLI version for installation and project updates. `--format human` is optional;
 check `aih --help` when diagnosing an older CLI.
-In AI chat invoke harness-start if exposed, or use the portable first-session fallback:
+Open the project in your AI host, then describe the task in plain language. If the client did not
+load the project entry point, invoke harness-start if exposed or use this fallback:
 
 > Read .agents/skills/harness-start/SKILL.md and use Notth for this task: [your request].
 
@@ -22,7 +23,7 @@ After the host has loaded the entry point, describe the next task directly. Do n
 | Resume | Continue the saved task. Reconcile changes and tell me what remains. |
 
 The agent chooses Quick/Standard/Full by impact, not line count; these are workflow depths, not CLI
-modes. It asks only consequential missing questions, reuses decisions and keeps relevant evidence.
+model settings. It asks only consequential missing questions, reuses decisions and keeps relevant evidence.
 You need not name roles or gates. Host-native discovery is client/version-dependent; a generated
 bridge alone is not proof the host loaded instructions. See [host guides](tool-setup/README.md).
 
@@ -32,6 +33,8 @@ With the installed CLI:
 
 ```sh
 aih start --chat --host codex --format human
+# Optional: name impacts you actually observed; do not classify by line count.
+aih start --compact --impact behavior,authorization
 aih status --format human
 aih changes --format human
 ```
@@ -39,6 +42,13 @@ aih changes --format human
 `--chat` is read-only for every host, even in a terminal. Existing bare start interview behavior
 and JSON defaults remain compatible. `--format human` is supported by init/update/start/status/changes;
 errors remain structured JSON. Use your existing npx/offline invocation instead of aih when necessary.
+The optional `--impact` plan returns the strongest depth and just its entry guidance paths, byte count and digest.
+`compatible` → QUICK; `behavior` → STANDARD; `architecture`, `authorization`, `migration`, `cross-system` → FULL.
+The digest covers the listed files only, including project-owned instructions; a missing/large file yields no
+reuse hint. Inspect source/tests, nested instructions and applicable decisions for *this* scope separately.
+On a new checkout, first check the installed snapshot and use the existing reviewed update process.
+No new persistent cache, model call, paid token measurement or approval is performed.
+
 An unknown phase means no checkpoint declares one. Task counts are declarations, not proof of tests,
 merge or deployment. The host reconciles remote evidence. Do not write a fake checkpoint to resume.
 

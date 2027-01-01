@@ -74,3 +74,15 @@ export function readApprovals(root, base, workflow) {
   }
   return doc.approvals;
 }
+
+// Forward predecessors are obligations; reject/retry edges are never prerequisites.
+export function prerequisiteStages(workflow, target) {
+  const required = new Set();
+  function collect(id) {
+    for (const stage of workflow.stages) if (stage.next.includes(id) && !required.has(stage.id)) {
+      required.add(stage.id); collect(stage.id);
+    }
+  }
+  collect(target);
+  return workflow.stages.filter(stage => required.has(stage.id));
+}

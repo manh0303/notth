@@ -81,14 +81,20 @@
       "next": [
         "deliver"
       ],
-      "on_fail": "implement"
+      "on_fail": "implement",
+      "approval": {
+        "role": "reviewer"
+      }
     },
     {
       "id": "deliver",
       "owner": "core:planner",
       "next": [
         "archive"
-      ]
+      ],
+      "entry_gate": {
+        "approval_from": "review"
+      }
     },
     {
       "id": "archive",

@@ -7,11 +7,13 @@ It adds no lifecycle engine, exporter dependency, schema or second specification
 
 Maintainer entry point: [Harness maintenance and impact matrix](harness-maintenance.md).
 
-Notth is a versioned instruction and workflow distribution framework. Its executable part is a
-local installer and integrity checker, an optional offline lifecycle context runtime, and separate
-opt-in host test drivers. The lifecycle runtime preserves external state around host-native
-compaction; it does not execute tasks. See [session runtime](session-runtime.md).
-It is not an LLM gateway, an orchestration server or a sandbox.
+NOTTH distributes versioned instructions, skills and workflows, and includes a local executable
+verification boundary. The installer and update paths remain non-executing. An explicitly invoked
+runner executes approved project checks; a strict gate evaluates current results and coverage.
+The host still owns implementation, repair, native event hooks, permissions and model access.
+The offline lifecycle runtime preserves scoped state around host-native compaction; it does not
+execute tasks. See [session runtime](session-runtime.md) and [approved verification](adaptive-verification.md).
+NOTTH is not a model runtime, orchestration server or sandbox.
 
 | Layer | Responsibility | Owner |
 | --- | --- | --- |
@@ -26,6 +28,8 @@ It is not an LLM gateway, an orchestration server or a sandbox.
 | templates | AGENTS entry point and OpenSpec draft structure | Harness maintainers |
 | core/runtime | Offline lifecycle snapshots/injection; host owns model/tools/compaction | NOTTH code, native host triggers |
 | CLI + lock | Deterministic installation and update conflicts | Executable framework |
+| Verification runner | Execute explicitly approved project checks, record structured feedback | Local process invoked by host/user |
+| Completion gate | Evaluate required checks, current source and prerequisites | Read-only executable decision |
 | project overrides | Domain facts, actual versions, approved exceptions | Consumer project |
 
 ## Installation design
@@ -55,8 +59,10 @@ the shared contract and preserves existing contents; the scoped ignore rule is a
 The environment reader uses metadata/path presence only, with no execution or private-value output.
 
 Setup is a host-facing question plan. Clarification instructions live in Core workflows.
-Readiness reads project-owned OpenSpec decision/evidence sidecars and Markdown structure, returning
-blocked or ready. It is not a semantic validator, runtime policy engine or approval mechanism.
+Readiness retains legacy structural advisory checks. Strict completion evaluates the selected change,
+acceptance and required verification against the current source; explicit enforced workflows also check
+predecessor prerequisites. This does not authenticate human approval, or enforce actions outside
+NOTTH. An execution receipt records observed local subprocess output, not a signed attestation.
 
 ## Agent/runtime boundary
 Roles are Markdown handoff contracts. The host decides tool execution and delegation. A role document
@@ -75,7 +81,7 @@ Astro là technology adapter độc lập (`adapters/astro/`), không phải cap
 Add adapters/<id>/adapter.yaml (schema 2), rules.md, rules/, namespaced skills/, checks/verification.yaml
 and evals/cases.json. Register the id in harness.yaml; add detection, installation and evaluation cases.
 See docs/adapters.md for the strict JSON-compatible YAML contract. Detection is opt-in and read-only;
-checks are advisory and never executed. Installed capabilities are read from the locked snapshot, not
+adapter checks are advisory and never implicitly executed. An explicit trusted runner policy is separate. Installed capabilities are read from the locked snapshot, not
 from the latest global CLI source. Core TDD/debug/review are not duplicated in adapters.
 
 ## npm and Python distribution
@@ -125,7 +131,7 @@ DevOps is an optional stack-neutral capability for release procedures and SRE; t
 
 `cli/composition.js` validates a selected module graph before copying managed content. Optional `module_version`, hard `requires`, soft `recommends`, `conflicts` and `compatible_adapters` use namespaced refs like `adapter:kubernetes`. Cycles, unknown refs, missing required or explicitly incompatible modules fail before writes; recommendations only warn. Config and lock schemas remain 1, and module metadata is pinned inside installed snapshots.
 
-`aih verify/eval --scope all` reads Core, selected adapters/capabilities and matching cross-module scenarios from locked files. Default without scope is still adapter-only for compatibility. Checklists are advisory, evaluations human-scored, and no local/remote commands or models run. See [release policy](release-policy.md).
+`aih verify/eval --scope all` reads Core, selected adapters/capabilities and matching cross-module scenarios from locked files. Default without scope is still adapter-only for compatibility. These commands remain advisory and execute no application commands or models; execution is available only via the separately approved runner. See [release policy](release-policy.md).
 
 ## Documented end-to-end usage
 
@@ -209,11 +215,12 @@ with freshness unchecked. None of these declarations grant permission or prove l
 | Plane | Harness responsibility | Execution owner |
 | --- | --- | --- |
 | Contract | Workflow stage/entry gate/role/artifact declarations | Harness owns schema; host applies semantics |
-| Driver | Optional separate conformance script; no execution in cli/ | Host or replaceable engine such as Temporal |
-| Evidence | Evaluation/verification/approval record formats | Producer/reviewer owns truth and identity |
+| Driver | Separate conformance scripts and explicit local approved verification runner | User/host invokes; local processes run checks |
+| Evidence | Evaluation/verification/approval formats and observed runner receipts | Producer/reviewer owns truth and identity |
+| Gate | Aggregate required current checks and strict workflow prerequisites | CLI; callers must honor the result |
 
 core:orchestrator is a role, not an engine. JSON contracts currently cover spec-to-code and selected
-Product idea-to-prd; validation/entry readiness neither executes stages nor authenticates approval.
+Product idea-to-prd; validation/entry readiness neither executes stages nor authenticates approval. The strict gate enforces the local decision only; external hosts and CI must use the exit status.
 See [workflow contracts](workflow-contract.md), [conformance driver](conformance-runner.md), and
 [pip/offline distribution](python-installation.md). The non-goal remains: no LLM gateway or server.
 

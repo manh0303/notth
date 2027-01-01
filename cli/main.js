@@ -1,4 +1,4 @@
-import { bindSession, recoverSession, compactionPlan, recordCompaction } from '../core/runtime/session.js';
+import { bindSession, compactionPlan, recordCompaction } from '../core/runtime/session.js';
 import { memoryReport, handoffReport } from './memory.js';
 import { activationReport } from './activation.js';
 import { SESSION_HOSTS } from './session-hooks.js';
@@ -18,7 +18,6 @@ import { resolveModules } from './composition.js';
 import { parseArgs } from 'node:util';
 import { ready } from './readiness.js';
 import { workflowReport } from './workflow.js';
-import { resumePlan } from './checkpoint.js';
 import { agentPlan } from './agents.js';
 import { adaptiveVerification } from './verification.js';
 import { reviewVerification } from './verification-report.js';
@@ -26,7 +25,7 @@ import { artifactReport } from './artifacts.js';
 import { SOURCE, readJson, targetRoot, install, check, doctor, newChange, changeSidecars, newDoc, loadLock, saveCheckpoint } from './harness.js';
 import path from 'node:path';
 
-const HELP = `aih — install reusable AI development rules into a project
+const HELP = `aih — install agent workflows and verify approved project checks
 
 Usage: aih <command> [options]
   list                 List available adapters and capabilities
@@ -41,6 +40,8 @@ Usage: aih <command> [options]
   detect               Suggest adapters with evidence from target files
   resolve              Validate a module selection and show compatibility warnings
   verify               Plan checks or validate --report evidence (does not execute)
+  run verify           Preview checks; execute only with an independently approved plan
+  gate <id>            Evaluate current evidence and completion eligibility (no application execution)
   eval                 Emit evaluation template, or score --report <file>
   init                 Install rules and selected adapters
   update               Apply the installed CLI bundle to the project (no download)
@@ -70,13 +71,17 @@ Usage: aih <command> [options]
   new-doc <type>       Scaffold a locked capability template (default: product)
 
 Options:
+  --change <id>        run verify: task policy to use (default: quick); also used by start/recover
+  --approve <digest>   run verify: exact reviewed plan digest; never use as blanket consent
+  --impact <levels>    start --compact/--chat: comma-separated observed impacts
+                      compatible,behavior,architecture,authorization,migration,cross-system
   --session-hooks     init/update: opt in to project-local native hooks for the selected host
   --session <id>      recover/activation/check/doctor: actual native host session identity
   --budget <bytes>    byte limit: compact/recover default 8000; memory/handoff default 8192
   --apply             setup: create missing user configs from the installed snapshot
   --greenfield        setup: select new-project guidance, not an adapter or architecture
   --clear             start: back up and clear saved intake; preserve changes/evidence
-  --format <format>   init/update/doctor/start/status/changes: human or json (default json)
+  --format <format>   init/update/doctor/start/status/changes/run/gate: human or json (default json)
   --chat              start: read-only chat orientation on every host; no interview
   --compact           start: short read-only orientation; skips terminal intake/source scan
   --record            seed: record hashes after host context reconciliation
@@ -93,8 +98,8 @@ Options:
   --replace           restore: explicit replacement; automatic before-backup
   --target <directory> Project directory (default: current directory)
   --detect            init only: opt in to detected stack selection
-  --stage <type>      ready: workflow stage ID; legacy implement/review stay compatible
-  --workflow <id>     ready: opt into full workflow gates and approval records
+  --stage <type>      ready: workflow entry stage; gate: review (default) or deliver
+  --workflow <id>     ready: select workflow; gate: enforce spec-to-code prerequisites
   --capability <id>   new-doc only: installed template owner (default: product)
   --agent-preset <id> init only: recommended (default), economy, custom; no overwrite
   --link-claude       init/update: opt in to a managed CLAUDE.md import
@@ -108,7 +113,7 @@ Options:
   --adapters <a,b>     init/resolve: java-spring,react-nextjs,react-native,ai-python,kubernetes,astro
   --capabilities <a,b> init/resolve: uiux,product,architecture,delivery,devops,monetization
   --source <directory> init/update/list/detect/resolve: trusted alternate bundle directory
-  --dry-run           init/update/setup --apply/import-source: preview without persistent changes
+  --dry-run           run verify and supported setup/import commands: preview without persistent changes
   --allow-major       init/update: acknowledge a major version migration
   -h, --help          Show help
   -v, --version       Show installed CLI version
@@ -117,7 +122,7 @@ All hosts: init --host <host> → first AI chat: invoke/read harness-start.
 Kiro exposes /harness-start; other clients can read .agents/skills/harness-start/SKILL.md.
 User settings: .notth/; backup exports only documented user files.
 Restore config before init on a fresh project; --transfer excludes old sources/tasks.
-The host runs application tests; verify prints plans or validates supplied evidence.
+verify remains advisory. run verify is separately opt-in; only gate exits 0 for eligible completion.
 Update a global CLI with npm install -g @manhd_d/notth@latest,
 then run aih update --dry-run, aih update, and aih check in the project.
 
@@ -138,6 +143,9 @@ Examples:
   aih ready add-order --stage implement
   aih skills
   aih verify --adaptive
+  aih run verify --change fix-order --dry-run --format human
+  aih run verify --change fix-order --approve <independently-reviewed-plan-digest>
+  aih gate fix-order --stage deliver
   aih verify --report verification/report.json
   aih new-doc techspec --report verification/report.json
   aih new-doc brd
@@ -156,13 +164,52 @@ Examples:
   aih new-change add-order
 `;
 
-export function main(argv = process.argv.slice(2)) {
+// Do not load subprocess-capable verification code in installation/update or advisory commands.
+async function executionCommand(command, id, values, print) {
+  const changeId = command === 'gate' ? id : values.change ?? 'quick';
+  let blocker = 'Check that --target is an existing project directory without symlinks.';
+  try {
+    const root = targetRoot(values.target ?? process.cwd());
+    blocker = 'Fix installation drift with aih check before strict verification.';
+    if (check(root).status !== 'ok') throw new Error('installation');
+    blocker = 'Could not evaluate verification safely. Inspect the project policy, permissions and installed CLI.';
+    let result;
+    if (command === 'gate') {
+      const { completionGate } = await import('./gate.js');
+      result = completionGate(root, changeId, { stage: values.stage ?? 'review', workflowId: values.workflow });
+    } else {
+      const { runVerification } = await import('./verification-runner.js');
+      const controller = new AbortController();
+      const cancel = () => controller.abort();
+      process.once('SIGINT', cancel);
+      process.once('SIGTERM', cancel);
+      try {
+        result = await runVerification(root, { changeId, dryRun: Boolean(values['dry-run']), approval: values.approve, signal: controller.signal });
+      } finally {
+        process.off('SIGINT', cancel);
+        process.off('SIGTERM', cancel);
+      }
+    }
+    print(result);
+    if (command === 'gate') return result.status === 'PASSED' && result.completion_allowed === true ? 0 : result.status === 'BLOCKED' ? 2 : 1;
+    if (values['dry-run'] && result.status === 'NOT_RUN' && result.approval_digest) return 0;
+    return result.status === 'PASSED' ? 0 : result.status === 'BLOCKED' ? 2 : 1;
+  } catch {
+    // Unexpected filesystem/parser exceptions can contain private paths or input bytes.
+    print({ status: 'BLOCKED', change_id: changeId, completion_allowed: false, reason: blocker, next_action: 'RESOLVE_BLOCKER' });
+    return 2;
+  }
+}
+
+const namedCommands = new Set(['handoff', 'compact', 'session', 'source-check', 'import-source', 'workflow', 'change-sidecars', 'new-change', 'new-doc', 'skill', 'ready', 'checkpoint', 'resume', 'run', 'gate']);
+
+export async function main(argv = process.argv.slice(2)) {
   let args;
   try {
     args = parseArgs({ args: argv, allowPositionals: true, strict: true, tokens: true, options: {
       query: { type: 'string' }, 'session-hooks': { type: 'boolean' }, session: { type: 'string' }, budget: { type: 'string' }, metadata: { type: 'string' }, normalized: { type: 'string' }, format: { type: 'string' }, chat: { type: 'boolean' }, clear: { type: 'boolean' }, apply: { type: 'boolean' }, greenfield: { type: 'boolean' }, compact: { type: 'boolean' }, record: { type: 'boolean' }, check: { type: 'boolean' }, skill: { type: 'string' }, goal: { type: 'string' }, task: { type: 'string' }, change: { type: 'string' }, input: { type: 'string' }, output: { type: 'string' }, from: { type: 'string' }, transfer: { type: 'boolean' }, replace: { type: 'boolean' }, target: { type: 'string' }, adapters: { type: 'string' }, capabilities: { type: 'string' }, capability: { type: 'string' }, source: { type: 'string' },
       workflow: { type: 'string' }, 'agent-preset': { type: 'string' }, host: { type: 'string' }, expected: { type: 'string' },
-      'link-claude': { type: 'boolean' }, 'claude-skills': { type: 'boolean' }, adaptive: { type: 'boolean' }, detect: { type: 'boolean' }, report: { type: 'string' }, scope: { type: 'string' }, stage: { type: 'string' },
+      'link-claude': { type: 'boolean' }, 'claude-skills': { type: 'boolean' }, adaptive: { type: 'boolean' }, detect: { type: 'boolean' }, report: { type: 'string' }, scope: { type: 'string' }, stage: { type: 'string' }, approve: { type: 'string' }, impact: { type: 'string' },
       'dry-run': { type: 'boolean' }, 'allow-major': { type: 'boolean' },
       help: { type: 'boolean', short: 'h' }, version: { type: 'boolean', short: 'v' },
     } });
@@ -174,10 +221,10 @@ export function main(argv = process.argv.slice(2)) {
     if (args.values.help || !argv.length) { console.log(HELP); return 0; }
     if (args.values.version) { console.log(readJson(path.join(SOURCE, 'package.json')).version); return 0; }
     const [command, name, ...extra] = args.positionals;
-    if (!['activation', 'memory', 'handoff', 'compact', 'session', 'recover', 'context', 'source-check', 'sources', 'import-source', 'status', 'changes', 'workflow', 'decisions', 'seed', 'sync-integrations', 'change-sidecars', 'start', 'backup', 'restore', 'init', 'update', 'check', 'doctor', 'new-change', 'new-doc', 'list', 'detect', 'resolve', 'verify', 'eval', 'skills', 'skill', 'setup', 'ready', 'artifacts', 'agents', 'checkpoint', 'resume'].includes(command)) throw new Error(`Unknown command: ${command}`);
-    if (extra.length || (!['handoff', 'compact', 'session', 'source-check', 'import-source', 'workflow', 'change-sidecars', 'new-change', 'new-doc', 'skill', 'ready', 'checkpoint', 'resume'].includes(command) && name !== undefined) || (['handoff', 'compact', 'session', 'source-check', 'import-source', 'workflow', 'change-sidecars', 'new-change', 'new-doc', 'skill', 'ready', 'checkpoint', 'resume'].includes(command) && name === undefined)) throw new Error('Unexpected or missing positional argument; run aih --help');
+    if (!['run', 'gate', 'activation', 'memory', 'handoff', 'compact', 'session', 'recover', 'context', 'source-check', 'sources', 'import-source', 'status', 'changes', 'workflow', 'decisions', 'seed', 'sync-integrations', 'change-sidecars', 'start', 'backup', 'restore', 'init', 'update', 'check', 'doctor', 'new-change', 'new-doc', 'list', 'detect', 'resolve', 'verify', 'eval', 'skills', 'skill', 'setup', 'ready', 'artifacts', 'agents', 'checkpoint', 'resume'].includes(command)) throw new Error(`Unknown command: ${command}`);
+    if (extra.length || namedCommands.has(command) !== (name !== undefined)) throw new Error('Unexpected or missing positional argument; run aih --help');
     const allowed = new Set(['target', ...(['init', 'update'].includes(command) ? ['source', 'dry-run', 'allow-major'] : []), ...(['init', 'resolve'].includes(command) ? ['adapters', 'capabilities'] : []), ...(command === 'init' ? ['detect'] : []), ...(['list', 'detect', 'resolve'].includes(command) ? ['source'] : []), ...(command === 'eval' ? ['report'] : []), ...(command === 'ready' ? ['stage'] : []), ...(['verify', 'eval'].includes(command) ? ['scope'] : [])]);
-    if (['init','update','doctor','start','status','changes'].includes(command)) allowed.add('format');
+    if (['init','update','doctor','start','status','changes','run','gate'].includes(command)) allowed.add('format');
     if (args.values.format !== undefined && !['human','json'].includes(args.values.format)) throw new Error('--format must be human or json');
     if (['activation', 'check', 'doctor'].includes(command)) for (const key of ['host', 'session']) allowed.add(key);
     if (command === 'activation' && !args.values.host) throw new Error('activation requires --host');
@@ -195,12 +242,22 @@ export function main(argv = process.argv.slice(2)) {
     }
     if (command === 'import-source') { for (const key of ['input', 'normalized', 'metadata', 'dry-run']) allowed.add(key); if (!args.values.input) throw new Error('import-source requires --input'); }
     if (command === 'workflow' && name !== 'validate') throw new Error('Usage: aih workflow validate');
+    if (command === 'run') {
+      if (name !== 'verify') throw new Error('Usage: aih run verify [--change id] [--dry-run | --approve digest]');
+      for (const key of ['change', 'dry-run', 'approve']) allowed.add(key);
+      if (args.values['dry-run'] && args.values.approve !== undefined) throw new Error('Choose --dry-run or --approve');
+    }
+    if (command === 'gate') {
+      allowed.add('stage'); allowed.add('workflow');
+      if (args.values.stage !== undefined && !['review', 'deliver'].includes(args.values.stage)) throw new Error('gate --stage must be review or deliver');
+    }
     if (command === 'ready') allowed.add('workflow');
     if (command === 'seed') { allowed.add('record'); allowed.add('check'); if (args.values.record && args.values.check) throw new Error('Choose --record or --check'); }
     if (command === 'doctor') allowed.add('skill');
     if (command === 'sync-integrations') { for (const key of ['host','from','dry-run']) allowed.add(key); }
     if (command === 'start') {
-      for (const key of ['goal','task','change','input','output','host','compact','clear','chat']) allowed.add(key);
+      for (const key of ['goal','task','change','input','output','host','compact','clear','chat','impact']) allowed.add(key);
+      if (args.values.impact !== undefined && (!args.values.compact && !args.values.chat || !args.values.impact.trim())) throw new Error('--impact requires start --compact or --chat and a nonempty value');
       if (args.values.clear && ['goal','task','change','input','output','compact','host','chat'].some(k => args.values[k] !== undefined)) throw new Error('--clear cannot be combined with intake options');
       if (args.values.chat && ['goal','task','change','input','output','compact','clear'].some(k => args.values[k] !== undefined)) throw new Error('--chat is read-only and cannot be combined with intake options');
       if (args.values.compact && ['goal','task','change','input','output'].some(k => args.values[k] !== undefined)) throw new Error('--compact cannot save intake answers');
@@ -223,17 +280,18 @@ export function main(argv = process.argv.slice(2)) {
     if (['init','update'].includes(command)) { allowed.add('session-hooks'); allowed.add('link-claude'); allowed.add('claude-skills'); }
     for (const key of Object.keys(args.values)) if (!allowed.has(key)) throw new Error(`--${key} is not supported for ${command}`);
     if (args.values.detect && args.values.adapters !== undefined) throw new Error('Choose either --detect or --adapters');
-    for (const key of ['goal', 'task', 'change', 'input', 'output', 'from', 'target', 'source', 'adapters', 'capabilities', 'capability', 'report', 'agent-preset', 'host']) if (args.values[key] !== undefined && !args.values[key].trim()) throw new Error(`--${key} cannot be empty`);
+    for (const key of ['approve', 'workflow', 'goal', 'task', 'change', 'input', 'output', 'from', 'target', 'source', 'adapters', 'capabilities', 'capability', 'report', 'agent-preset', 'host']) if (args.values[key] !== undefined && !args.values[key].trim()) throw new Error(`--${key} cannot be empty`);
   } catch (error) { console.error(JSON.stringify({ status: 'error', message: error.message })); return 2; }
   try {
     const { values, positionals: [command, name] } = args;
-    const root = targetRoot(values.target ?? process.cwd());
     const print = result => console.log(values.format === 'human' ? renderResult(command, result, values) : JSON.stringify(result, null, 2));
+    if (command === 'run' || command === 'gate') return executionCommand(command, name, values, print);
+    const root = targetRoot(values.target ?? process.cwd());
     let result;
     if (command === 'activation') result = activationReport(root, { host: values.host, sessionId: values.session });
     else if (command === 'compact') result = values.record ? recordCompaction(root, name, { budget: values.budget === undefined ? undefined : Number(values.budget) }) : compactionPlan(root, name, { budget: values.budget === undefined ? undefined : Number(values.budget) });
     else if (command === 'session') result = bindSession(root, { host: values.host, sessionId: name, changeId: values.change, expected: values.expected });
-    else if (command === 'recover') result = recoverSession(root, { host: values.host, sessionId: values.session, changeId: values.change, budget: values.budget === undefined ? undefined : Number(values.budget) });
+    else if (command === 'recover') result = (await import('./execution-recovery.js')).recoverExecutionSession(root, { host: values.host, sessionId: values.session, changeId: values.change, budget: values.budget === undefined ? undefined : Number(values.budget) });
     else if (command === 'memory') result = memoryReport(root, { changeId: values.change, query: values.query, budget: values.budget });
     else if (command === 'handoff') result = handoffReport(root, name, { budget: values.budget });
     else if (command === 'source-check') result = checkSource(root, name, { report: values.report, input: values.input, dryRun: values['dry-run'] });
@@ -248,7 +306,7 @@ export function main(argv = process.argv.slice(2)) {
     } else if (command === 'start') {
       if (values.clear) { print(clearStart(root)); return 0; }
       if (!values.chat && !values.compact && !values.goal && values.host !== 'kiro' && process.stdin.isTTY && process.stdout.isTTY) return guidedStart(root, { host: values.host }).then(value => { print(value); return value.status === 'blocked' ? 1 : 0; }).catch(error => { console.error(JSON.stringify({ status: 'error', message: error.message })); return 1; });
-      result = (values.chat || values.compact) ? compactStart(root, values.host) : values.goal ? saveStart(root, { goal: values.goal, task: values.task, changeId: values.change, input: values.input, output: values.output, host: values.host }) : startPlan(root, values.host);
+      result = (values.chat || values.compact) ? compactStart(root, values.host, values.impact) : values.goal ? saveStart(root, { goal: values.goal, task: values.task, changeId: values.change, input: values.input, output: values.output, host: values.host }) : startPlan(root, values.host);
     } else if (command === 'setup') result = setupProject(root, { apply: values.apply, dryRun: values['dry-run'], greenfield: values.greenfield, host: values.host });
     else if (command === 'decisions') { if (check(root).status !== 'ok') throw new Error('Fix installation drift before reading decisions'); result = projectDecisionReport(root, values.scope); }
     else if (command === 'seed') result = seed(root, { record: values.record, checkOnly: values.check });
@@ -284,7 +342,7 @@ export function main(argv = process.argv.slice(2)) {
     }
     else if (command === 'eval') result = evaluate(root, values.report, values.scope ?? 'adapters');
     else if (command === 'checkpoint') result = saveCheckpoint(root, name, values.report, values.expected);
-    else if (command === 'resume') { if (check(root).status !== 'ok') throw new Error('Fix installation drift before resume'); result = resumePlan(root, name); }
+    else if (command === 'resume') { if (check(root).status !== 'ok') throw new Error('Fix installation drift before resume'); result = (await import('./execution-recovery.js')).verifiedResumePlan(root, name); }
     else if (command === 'agents') { if (check(root).status !== 'ok') throw new Error('Fix installation drift before reading agents'); result = agentPlan(root, values.host); }
     else if (command === 'artifacts') {
       if (check(root).status !== 'ok') throw new Error('Fix installation drift before reading artifact declarations');

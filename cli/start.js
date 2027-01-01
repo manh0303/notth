@@ -6,21 +6,50 @@ import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
 import { createInterface } from 'node:readline/promises';
-import { safe, stat, encode, SLUG, HarnessError } from './files.js';
+import { safe, stat, digest, encode, SLUG, HarnessError } from './files.js';
 import { check, loadLock, guard, transaction, atomicWrite } from './harness.js';
 import { setupPlan } from './environment.js';
 import { loadArtifactContract, emptyArtifacts } from './artifacts.js';
 import { START_CONFIG, GOALS, loadStartConfig } from './start-config.js';
 import { configArchive, backupName } from './portable-config.js';
-import { resumePlan } from './checkpoint.js';
+import { verifiedResumePlan as resumePlan } from './execution-recovery.js';
 
 function assert(ok, message) { if (!ok) throw new HarnessError(message); }
-export function compactStart(root, host) {
+// A read plan for host-observed impact, not an authorization or completion decision.
+// Fixed paths only. Never copy their (possibly private) contents into the report.
+function contextSelection(root, raw) {
+  const ranks = { compatible: 0, behavior: 1, architecture: 2, authorization: 2, migration: 2, 'cross-system': 2 };
+  const impacts = raw.split(',');
+  assert(impacts.length <= Object.keys(ranks).length && impacts.every(i => Object.hasOwn(ranks, i))
+    && new Set(impacts).size === impacts.length, 'Invalid --impact; use distinct compatible, behavior, architecture, authorization, migration or cross-system');
+  const rank = Math.max(...impacts.map(i => ranks[i]));
+  const paths = ['AGENTS.md', '.notth/core/rules/foundations.md', '.notth/core/policies/security.md',
+    '.notth/core/policies/permissions.md', '.notth/local.md', '.notth/core/rules/project-conventions.md', '.notth/decisions.json'];
+  if (rank >= 1) paths.push('.notth/core/workflows/task-experience.md');
+  if (rank === 2) paths.push('.notth/core/workflows/continuous-development.md', '.notth/core/workflows/spec-to-code.md');
+  if (impacts.includes('authorization')) paths.push('.notth/core/agents/security-reviewer.md');
+  let selectedBytes = 0;
+  const keys = [], missing = [];
+  for (const file of paths) {
+    const resolved = safe(root, file), info = stat(resolved);
+    if (info && !info.isFile()) throw new HarnessError('Invalid context input: ' + file);
+    if (!info) { missing.push(file); continue; }
+    selectedBytes += info.size;
+    // No new cache or unbounded reads. Large custom guidance remains mandatory
+    // but gets no reuse hint. Include unmanaged AGENTS text, not just lock hashes.
+    if (info.size <= 1024 * 1024) keys.push([file, digest(fs.readFileSync(resolved))]);
+  }
+  return { depth: ['QUICK', 'STANDARD', 'FULL'][rank], impacts, paths, missing,
+    selected_bytes: selectedBytes, guidance_digest: keys.length === paths.length ? digest(encode(keys)) : null,
+    note: 'Entry guidance only. Read scoped instructions and relevant source/tests and decisions; recheck these separately. Bytes are not observed model tokens or total task context.' };
+}
+export function compactStart(root, host, impact) {
   assert(check(root).status === 'ok', 'Fix installation drift before start');
   const lock = loadLock(root), saved = loadStartConfig(root), local = localContext(root), orientation = statusReport(root);
   return { status: orientation.status === 'blocked' ? 'blocked' : 'planned', version: lock.version, adapters: lock.adapters, capabilities: lock.capabilities ?? [],
     task: saved?.task ?? null, change: saved?.change_id ?? null, stack: local.value?.stack ?? null,
     context: { structured: local.structured, freshness: 'unchecked' },
+    ...(impact !== undefined ? { context_selection: contextSelection(root, impact) } : {}),
     entry_action: host === 'kiro' ? '/harness-start' : 'Read .agents/skills/harness-start/SKILL.md',
     next_action: saved ? orientation.next_action : 'Inspect the user request and applicable project instructions; select task depth and ask only missing consequential questions.',
     progress: orientation.progress,

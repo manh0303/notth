@@ -20,9 +20,9 @@ export function assertionsFor(testCase, transcript) {
     return a.type === 'contains' ? content.includes(a.value) : !content.includes(a.value);
   });
 }
-export function processRun(executable, args, cwd, input, timeout) {
+export function processRun(executable, args, cwd, input, timeout, env = process.env) {
   return new Promise((resolve, reject) => {
-    const child = spawn(executable, args, { cwd, shell: false, stdio: ['pipe', 'pipe', 'pipe'] });
+    const child = spawn(executable, args, { cwd, env, shell: false, stdio: ['pipe', 'pipe', 'pipe'] });
     let stdout = '', stderr = '', size = 0, timedOut = false, overflow = false;
     const timer = setTimeout(() => { timedOut = true; child.kill('SIGTERM'); }, timeout);
     const hardTimer = setTimeout(() => child.kill('SIGKILL'), timeout + 5000);
