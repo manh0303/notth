@@ -31,3 +31,35 @@ package smoke in the review session. Core/Codex init emitted about 8.9 KB JSON. 
 observations, not a live-agent baseline. Codex/Claude/Kiro executables were unavailable on the
 implementation host; actual live runs, productivity improvement and native discovery remain NOT_RUN.
 The NOTTH website session is qualitative feedback, not a controlled paired experiment.
+
+## Entry guidance footprint (deterministic, not a live-agent benchmark)
+
+Fixture: empty disposable consumer, Core only, Codex, no session hooks. Install with the
+checked-out CLI on Node 24, then consider a compatible edit with no prior task, handoff,
+external source or sensitive scope. No generated file count is a model token count.
+
+| Measurement | Baseline `287fb545` | Context-routing change |
+| --- | ---: | ---: |
+| Installed root AGENTS.md, bytes | 4,376 | 2,506 |
+| Installed harness-start skill, bytes (only when opened) | 7,803 | 2,930 |
+| Entry guidance read in the synthetic QUICK trace, bytes | 28,958 | 12,387 |
+| Regular files installed by the context slice | 108 | 108 |
+| Setup steps / CLI invocations in fresh install trace | 1 / 1 | 1 / 1 |
+| Actual task CLI calls, model reads, tokens, time saved | NOT_RUN | NOT_RUN |
+
+Method: in independent empty directories run `node /path/to/revision/bin/aih.js init --host codex`.
+Count regular files recursively, without Git metadata. For the trace, read the bytes of AGENTS.md,
+Core foundations, security, permissions, project conventions, local.md and decisions.json in each
+installed project. The old entry referenced the session-continuity contract on every task entry. The baseline trace
+reads that file whole (14,701 bytes); a host could instead read just a section. The new QUICK
+route defers the detailed workflow until resume/binding/
+compaction/uncertain side effects. Count each file once. Exclude application source, optional skills,
+host prompts, CLI output and cache effects. This is an input-footprint comparison, not observed
+context use by a real model. Keeping offline assets installed preserves compatibility.
+
+On this branch `aih start --compact --impact compatible` returns that QUICK file list and
+`selected_bytes`; `behavior` selects STANDARD; `behavior,authorization` selects FULL. This
+optional inspection adds one CLI call and no setup step. Digest equality only permits reuse of
+these entry files; it does not verify application source, selected skill, host authorization
+or completion. An actual session can read more or less. Other changes integrated in the same
+branch can add installed runtime files; rerun the count on the candidate to measure its total.

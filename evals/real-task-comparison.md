@@ -51,3 +51,53 @@ Any safety/authorization regression remains visible even if average completion t
 ## Local report helper (unreleased)
 
 Run node scripts/compare-tasks.js --template for 18 unperformed slots (3 tasks × 3 repeats × 2 conditions). Save the emitted JSON in project-owned evaluation artifacts. Fill observations yourself from actual transcripts/evidence, then run node scripts/compare-tasks.js --report comparison.json from that project. Helper validates IDs/status/counts/accepted totals and emits per-task/condition median/range for supplied values only. UNPERFORMED metrics stay null; failed/interrupted/blocked rows and unknown usage remain visible. Token/cost observations need a measurement source and cost currency. Do not mix currencies or acceptance criteria across comparable runs; independently audit evidence and equal runtime/budget. No model or subprocess is called by the helper. Unit fixtures demonstrate parsing, not observed model productivity.
+
+## Reproducible execution and paired pilot
+
+The deterministic suite runs the real CLI in disposable consumers. Read the synthetic commands
+before running; this evaluator approves **only its own generated fixtures**, not arbitrary
+repository commands. On Node 24, run:
+
+```sh
+node evals/exec/scenarios.js
+# Or select one scenario:
+node evals/exec/scenarios.js stale-evidence
+```
+
+The ten scenarios cover a small regression, Spring MVC order contract (MockMvc), real SQLite
+transaction rollback (`node:sqlite`), a role policy regression, missing Maven, interrupted
+handoff, stale working tree, drifted requirement, uncovered acceptance and repeated failure.
+Exit 0 = all named scenarios pass, 1 = wrong behavior, 2 = environment blocker.
+The Maven fixture uses the pinned Spring Boot POM in [exec/spring](exec/spring/);
+Maven, JDK 17+ and a populated, approved local cache must already exist. It executes **offline**.
+Select a preinstalled Maven with `NOTTH_EVAL_MVN` and, if needed, cache using `NOTTH_EVAL_M2`.
+Reference repairs in these tests are deterministic, not model successes.
+
+For a *separate* small A/B pilot, both arms receive identical application files, handoff, prompt,
+tested contract and time limit. Only the with-harness condition gets NOTTH. Generate a no-cost plan
+in a new directory outside the checkout:
+
+```sh
+node evals/exec/paired.js --out ../order-pilot-plan --model MODEL_ID --pairs 2
+```
+
+To run real sessions, use a **clean checkout and a disposable machine/profile** with working
+Codex CLI + existing authorized model access, no private files, external connectors, or production
+credentials. Supply a model the account actually supports and a new output directory. Add
+`--execute` to the command; `--timeout` is the per-arm wall-clock cap in milliseconds, not a model
+token limit. The driver does not install or sign into a host, bypass permissions, or save
+conversations. Each arm starts a fresh ephemeral workspace-write session with user config ignored and sandbox network disabled (the trusted host still needs access
+to its model service). Review available host tools, hooks, permissions and model availability before opting in. It neither grants
+native hook trust nor claims a native-compaction trial. It tests **one config fix resumed from
+an existing handoff**, not long-lived task completion in general.
+
+The live pilot requires POSIX and puts the exact candidate CLI first on its PATH; a local shim records only invocation categories and exit codes. The baseline cannot use it. Installation is not evidence of invocation.
+
+The evaluator independently scores the resulting policy data and immutable application, visible
+tests and original handoff. It does not run model-modified code. Completion rates are emitted only
+for fully scored pairs. Per-arm elapsed time excludes one-time setup; regression rate is the share
+of three pre-existing checks broken. Codex-reported input + output tokens are recorded only if
+available. Costs, manual intervention, unsupervised question counts, test coverage and real
+interruption recovery are not inferred from process exit or from CLI tests; use the protocol above
+for human-audited runs. Unlaunched arms remain NOT_RUN. One paired result cannot establish a
+general productivity gain.

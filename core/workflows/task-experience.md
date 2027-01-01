@@ -59,5 +59,10 @@ workflows should trim surrounding input whitespace, validate identifiers, reject
 and show an actionable error before side effects. Do not silently substitute a different commit.
 Missing host access means a concrete manual handoff, not a fabricated successful deployment.
 
-Apply [automatic session continuity](session-continuity.md) on task entry, source changes and handoff.
+Pin each task. On resume, material changes or handoff, load the relevant section of [automatic session continuity](session-continuity.md).
 Keep intent/trace pointers in the active change and actual progress in existing checkpoints/backend.
+
+For an optional deterministic read plan, pass observed impacts to `aih start --compact --impact`
+(e.g. `compatible`, `behavior`, or `behavior,authorization`). The highest impact wins.
+The host still inspects the source, all scoped AGENTS and matching decisions; a plan does not
+verify the impact, load a model context, approve a command or waive a gate.

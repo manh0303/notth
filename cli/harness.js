@@ -92,9 +92,8 @@ export function bundle(source, config) {
       files[dest] = data;
     }
   }
-  const capabilityLinks = capabilities.map(c => `- For ${c} tasks, read \`.notth/capabilities/${loadCapability(source,c).asset_owner ?? c}/workflows/\` and discover relevant \`.agents/skills/harness-${loadCapability(source,c).asset_owner ?? c}-*/SKILL.md\` by description.`).join('\n')
-    || '- No optional capability selected.';
-  const links = adapters.map(a => `- Read \`.notth/adapters/${a}/rules.md\` and \`.notth/adapters/${a}/adapter.yaml\`; load relevant skills from \`.agents/skills/harness-${a}-*\`.`).join('\n') || '- No technology adapter selected.';
+  const capabilityLinks = capabilities.map(c => `- ${c}: .notth/capabilities/${loadCapability(source,c).asset_owner ?? c}/workflows/`).join('\n');
+  const links = adapters.map(a => `- ${a}: .notth/adapters/${a}/rules.md`).join('\n');
   const template = fs.readFileSync(safe(source, 'templates/AGENTS.md'), 'utf8');
   const generated = Buffer.from(template.replaceAll('{{version}}', m.version).replaceAll('{{adapters}}', links).replaceAll('{{capabilities}}', capabilityLinks).trim());
   if (!block(generated)?.equals(generated)) throw new HarnessError('AGENTS template must be one managed block');
@@ -139,8 +138,9 @@ export function snapshotCheck(root) {
 export function userIgnoreChanges(root) {
   const name = '.notth/.gitignore', filename = safe(root, name);
   const data = stat(filename) ? fs.readFileSync(filename, 'utf8') : '';
-  return data.trimEnd().split(/\r?\n/).slice(-3).join('\n') === '/backups/\n/machine.json\n/sessions/' ? {}
-    : { [name]: Buffer.from(data + (data && !data.endsWith('\n') ? '\n' : '') + '/backups/\n/machine.json\n/sessions/\n') };
+  const local = '/backups/\n/machine.json\n/sessions/\n/runs/';
+  return data.trimEnd().split(/\r?\n/).slice(-4).join('\n') === local ? {}
+    : { [name]: Buffer.from(data + (data && !data.endsWith('\n') ? '\n' : '') + local + '\n') };
 }
 
 

@@ -5,7 +5,7 @@ Read README.md, docs/architecture.md, docs/versioning.md, and the relevant OpenS
 Before changing this Harness repository, read docs/harness-maintenance.md. Record all impact-matrix
 areas in the active change or PR as done, pending or not-applicable with evidence/reasons; follow the
 declaration-to-consumer link chain and report gaps honestly. This is not a consumer application rule.
-Host execution belongs in scripts/, never imported into installer execution paths. The Python
+Host/model execution belongs in scripts/; local approved verification runs only through its explicit CLI route, never installer/update execution paths. The Python
 launcher may execute the shared local Node CLI without npm or downloads.
 Use Node.js 22+ built-in modules; do not introduce network calls or shell execution into the installer.
 Verify the Git root before Git operations. Work on a feature branch; never merge automatically.

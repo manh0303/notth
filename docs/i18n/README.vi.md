@@ -4,7 +4,9 @@ Lệnh npm cần package đã phát hành có hỗ trợ host bạn chọn. Nế
 
 [English](../../README.md) · **Tiếng Việt** · [简体中文](README.zh-CN.md) · [Español](README.es.md)
 
-Agent workflows tái sử dụng cho phát triển phần mềm: **Requirements → Design → Code → Test → Review.**
+Harness cục bộ cho coding agent sẵn có: **Hiểu yêu cầu → Sửa code → Kiểm thử → Sửa lỗi → Hoàn tất.**
+
+NOTTH không thay thế coding agent, không cần API key/model riêng. Chế độ execution tùy chọn chạy các kiểm tra dự án đã được phê duyệt, trả feedback có cấu trúc và kiểm tra điều kiện hoàn thành theo source hiện tại. Các workflow advisory cũ vẫn dùng được.
 
 Đưa ý tưởng, docs có sẵn hoặc change request cho AI coding tool. NOTTH giúp AI đọc project, làm rõ quyết định, triển khai scope đã chấp nhận và maintain spec/docs liên quan. Chỉ dùng roles và skills cần cho task.
 
@@ -17,7 +19,7 @@ npx --yes @manhd_d/notth init --host codex
 ```
 
 Chọn host: codex, claude-code, cursor, copilot, gemini-cli, kiro, opencode hoặc windsurf.
-Session AI đầu tiên: gọi **harness-start** nếu host nhận diện; hoặc gửi:
+Mở project trong coding agent và nói yêu cầu. Nếu host không nạp hướng dẫn project, gọi **harness-start** nếu host nhận diện; hoặc gửi:
 
 > Đọc .agents/skills/harness-start/SKILL.md và thực hiện cho project này. Task: [yêu cầu].
 
@@ -55,7 +57,9 @@ Chọn tool hoặc chuyển project: [Hướng dẫn](../tool-portability.md).
 
 ## Dùng hằng ngày
 
-Sau khi AI đã đọc điểm vào, chỉ cần nói “Sửa lỗi này”, “Thêm tính năng này” hoặc “Tiếp tục việc đã lưu”. AI chọn độ sâu Quick/Standard/Full theo ảnh hưởng; bạn không phải chọn role hay gate. Báo cáo phải có phần đã xong, blocker và bước tiếp theo.
+Trong chat của project, chỉ cần nói “Sửa lỗi này”, “Thêm tính năng này” hoặc “Tiếp tục việc đã lưu”. AI chọn độ sâu Quick/Standard/Full theo ảnh hưởng; bạn không phải chọn role hay gate. Báo cáo phải có phần đã xong, blocker và bước tiếp theo.
+
+Xem [verification runner và completion gate](../adaptive-verification.md) với CLI đúng phiên bản candidate. Feature branch chưa đồng nghĩa package đã phát hành. Task nhỏ dùng scope và kiểm tra phù hợp, không bắt buộc full OpenSpec.
 
 [Bắt đầu, prompt ngắn và xử lý lỗi](../simple-use.md). Với source/release có hỗ trợ: `aih start --chat --format human` để định hướng trong chat, `aih status --format human` để xem tiến độ. JSON vẫn là mặc định. Các flag mới chưa được coi là đã phát hành chỉ vì có trên main.
 

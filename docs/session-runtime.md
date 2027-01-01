@@ -153,3 +153,22 @@ Checked 2026-10-20 against official documentation; executable/version compatibil
 - [Codex hooks](https://developers.openai.com/codex/hooks/)
 - [Claude Code hooks](https://code.claude.com/docs/en/hooks)
 - [Kiro hook schema](https://kiro.dev/docs/hooks/), [triggers](https://kiro.dev/docs/hooks/types/) and [actions](https://kiro.dev/docs/hooks/actions/).
+
+### Recovery after an approved verification run
+
+`aih recover --change <id>`, `aih resume <id>` and `aih handoff <id>` look up the
+latest execution for that change and consult the same read-only verification gate
+as the CLI. Read `execution.status`, `execution.checks`, `report_path` and
+`next_action`. An edit to source or acceptance can make the last pass **STALE**;
+a later attempt with no finished result is **BLOCKED**, not a fallback to an older pass.
+An unknown external operation still takes priority: inspect the real outcome before retrying.
+Passing checks does not itself satisfy every workflow prerequisite. Use `aih gate <id>`
+for completion. No recovery command launches checks, repairs code or replays operations.
+
+For a QUICK change with a verification policy but no OpenSpec, explicit
+`aih recover --change <id>` returns verification and a reference to the accepted
+scope. It does not invent a task checkpoint, decisions or prior external actions.
+Native hooks and saved capsules for checkpointed tasks include only a small *historical*
+receipt reference, labeled `UNCHECKED`. They do not run tests or rehash an entire project
+on every tool call. The returning agent must consult the gate before using that evidence.
+Keep canonical receipts with the workspace; a copied capsule alone is not fresh evidence.

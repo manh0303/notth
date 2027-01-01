@@ -2,6 +2,11 @@
 
 ### Unreleased
 
+- Add opt-in approved local verification, source-bound attempt records, structured repair feedback and a strict completion gate; keep advisory commands separate.
+- Enforce mandatory workflow predecessors, distinguish absent, failed, blocked and stale evidence, and preserve history without promoting producer declarations to executed evidence.
+- Reduce default context guidance and expose current verification in explicit task recovery without running tests from host hooks, installation or update.
+- Add deterministic execution scenarios and a reproducible paired evaluation protocol; live-agent productivity is not inferred from fixture results.
+
 - Clarify host preflight and CLI/MCP fallback for Quick work.
 
 ## Unreleased — Portable debug evidence

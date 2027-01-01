@@ -1,0 +1,590 @@
+{
+  "schema_version": 1,
+  "tested_at_utc": "2027-01-01T14:37:55.500468+00:00",
+  "tested_local_commit": "93063a41597bb61211866c9d993d0c8d3f495a9b",
+  "tested_tree": "0e565d2c50cda03eb55700e7c3299840501b2985",
+  "baseline": {
+    "commit": "287fb545aa3adc3b8c8d6d2b5cc43123d3aaeef9",
+    "tests_passed": 418,
+    "tests_failed": 0
+  },
+  "unit_integration": {
+    "tests_passed": 456,
+    "tests_failed": 0,
+    "tests_skipped": 0,
+    "duration_ms": 87175.543695
+  },
+  "validate": "PASSED",
+  "release_metadata": "PASSED",
+  "npm_package": {
+    "status": "ok",
+    "version": "0.21.0",
+    "package_files": 451,
+    "execution": {
+      "synthetic": true,
+      "check": "unit",
+      "status": "PASSED",
+      "gate": "PASSED"
+    },
+    "checks": [
+      "installed opt-in run verify and strict gate",
+      "npm pack assets",
+      "packaged and installed Core/BE/FE/mobile conventions",
+      "global aih shim",
+      "cwd default",
+      "all adapters and skills",
+      "selective UI/UX capability",
+      "product document bundle",
+      "artifact seeds, routed docs and external host handoff",
+      "Architecture/Delivery capability drafts and isolated package installation",
+      "monetization bundle and advisory checks",
+      "Astro packaged detection and skills",
+      "installed verify/eval",
+      "stack detection",
+      "new-change dotfile",
+      "setup/doctor and structural readiness",
+      "guided start, configuration backup/transfer/restore before init",
+      "installed end-user skill/workflow and adaptive host plan",
+      "idempotent update",
+      "local npm exec without network"
+    ]
+  },
+  "python_package": {
+    "status": "ok",
+    "version": "0.21.0",
+    "checks": "offline wheel/sdist install, .venv overlap, byte parity, reinstall/update preservation, installed runner and gate, missing Node, no registry/build dependencies"
+  },
+  "deterministic_evaluation": {
+    "schema_version": 1,
+    "kind": "deterministic-disposable-consumer",
+    "node": "v24.24.0",
+    "platform": "linux",
+    "counts": {
+      "PASSED": 10,
+      "FAILED": 0,
+      "BLOCKED": 0
+    },
+    "rows": [
+      {
+        "name": "small-bugfix",
+        "status": "PASSED",
+        "elapsed_ms": 7420,
+        "evidence": [
+          {
+            "where": "verification red",
+            "status": "FAILED",
+            "exit": 1,
+            "action": "REPAIR",
+            "completion_allowed": false,
+            "checks": [
+              {
+                "id": "unit",
+                "status": "FAILED",
+                "executed": true,
+                "exit": 1,
+                "failure_kind": "test",
+                "counts": {
+                  "passed": 1,
+                  "skipped": 0,
+                  "failed": 1
+                },
+                "failed_tests": [
+                  "zero rejected"
+                ]
+              }
+            ]
+          },
+          {
+            "where": "completion before repair",
+            "status": "FAILED",
+            "exit": 1,
+            "action": "REPAIR",
+            "completion_allowed": false
+          },
+          {
+            "where": "verification repaired",
+            "status": "PASSED",
+            "exit": 0,
+            "action": "CHECK_GATE",
+            "completion_allowed": false,
+            "checks": [
+              {
+                "id": "unit",
+                "status": "PASSED",
+                "executed": true,
+                "exit": 0,
+                "failure_kind": null,
+                "counts": {
+                  "passed": 2,
+                  "skipped": 0,
+                  "failed": 0
+                },
+                "failed_tests": []
+              }
+            ]
+          },
+          {
+            "where": "completion after repair",
+            "status": "PASSED",
+            "exit": 0,
+            "action": "COMPLETE",
+            "completion_allowed": true
+          }
+        ]
+      },
+      {
+        "name": "spring-api",
+        "status": "PASSED",
+        "elapsed_ms": 55566,
+        "evidence": [
+          {
+            "where": "invalid quantity produces HTTP 201 instead of 400",
+            "status": "FAILED",
+            "exit": 1,
+            "action": "REPAIR",
+            "completion_allowed": false,
+            "checks": [
+              {
+                "id": "unit",
+                "status": "FAILED",
+                "executed": true,
+                "exit": 1,
+                "failure_kind": "test",
+                "counts": {
+                  "passed": 1,
+                  "skipped": 0,
+                  "failed": 1
+                },
+                "failed_tests": [
+                  "OrderApiTest.rejectsZero"
+                ]
+              }
+            ]
+          },
+          {
+            "where": "verification repaired",
+            "status": "PASSED",
+            "exit": 0,
+            "action": "CHECK_GATE",
+            "completion_allowed": false,
+            "checks": [
+              {
+                "id": "unit",
+                "status": "PASSED",
+                "executed": true,
+                "exit": 0,
+                "failure_kind": null,
+                "counts": {
+                  "passed": 2,
+                  "skipped": 0,
+                  "failed": 0
+                },
+                "failed_tests": []
+              }
+            ]
+          },
+          {
+            "where": "completion after repair",
+            "status": "PASSED",
+            "exit": 0,
+            "action": "COMPLETE",
+            "completion_allowed": true
+          }
+        ]
+      },
+      {
+        "name": "transaction-rollback",
+        "status": "PASSED",
+        "elapsed_ms": 4318,
+        "evidence": [
+          {
+            "where": "verification red",
+            "status": "FAILED",
+            "exit": 1,
+            "action": "REPAIR",
+            "completion_allowed": false,
+            "checks": [
+              {
+                "id": "unit",
+                "status": "FAILED",
+                "executed": true,
+                "exit": 1,
+                "failure_kind": "test",
+                "counts": {
+                  "passed": 0,
+                  "skipped": 0,
+                  "failed": 1
+                },
+                "failed_tests": [
+                  "failed reservation is atomic"
+                ]
+              }
+            ]
+          },
+          {
+            "where": "completion before repair",
+            "status": "FAILED",
+            "exit": 1,
+            "action": "REPAIR",
+            "completion_allowed": false
+          },
+          {
+            "where": "verification repaired",
+            "status": "PASSED",
+            "exit": 0,
+            "action": "CHECK_GATE",
+            "completion_allowed": false,
+            "checks": [
+              {
+                "id": "unit",
+                "status": "PASSED",
+                "executed": true,
+                "exit": 0,
+                "failure_kind": null,
+                "counts": {
+                  "passed": 1,
+                  "skipped": 0,
+                  "failed": 0
+                },
+                "failed_tests": []
+              }
+            ]
+          },
+          {
+            "where": "completion after repair",
+            "status": "PASSED",
+            "exit": 0,
+            "action": "COMPLETE",
+            "completion_allowed": true
+          }
+        ]
+      },
+      {
+        "name": "authorization-regression",
+        "status": "PASSED",
+        "elapsed_ms": 3454,
+        "evidence": [
+          {
+            "where": "verification red",
+            "status": "FAILED",
+            "exit": 1,
+            "action": "REPAIR",
+            "completion_allowed": false,
+            "checks": [
+              {
+                "id": "unit",
+                "status": "FAILED",
+                "executed": true,
+                "exit": 1,
+                "failure_kind": "test",
+                "counts": {
+                  "passed": 1,
+                  "skipped": 0,
+                  "failed": 1
+                },
+                "failed_tests": [
+                  "viewer is read only"
+                ]
+              }
+            ]
+          },
+          {
+            "where": "completion before repair",
+            "status": "FAILED",
+            "exit": 1,
+            "action": "REPAIR",
+            "completion_allowed": false
+          },
+          {
+            "where": "verification repaired",
+            "status": "PASSED",
+            "exit": 0,
+            "action": "CHECK_GATE",
+            "completion_allowed": false,
+            "checks": [
+              {
+                "id": "unit",
+                "status": "PASSED",
+                "executed": true,
+                "exit": 0,
+                "failure_kind": null,
+                "counts": {
+                  "passed": 2,
+                  "skipped": 0,
+                  "failed": 0
+                },
+                "failed_tests": []
+              }
+            ]
+          },
+          {
+            "where": "completion after repair",
+            "status": "PASSED",
+            "exit": 0,
+            "action": "COMPLETE",
+            "completion_allowed": true
+          }
+        ]
+      },
+      {
+        "name": "missing-maven",
+        "status": "PASSED",
+        "elapsed_ms": 2087,
+        "evidence": [
+          {
+            "where": "missing build tool",
+            "status": "BLOCKED",
+            "exit": 2,
+            "action": "FIX_ENVIRONMENT",
+            "completion_allowed": false,
+            "checks": [
+              {
+                "id": "unit",
+                "status": "BLOCKED",
+                "executed": false,
+                "exit": null,
+                "failure_kind": "environment",
+                "failed_tests": []
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "name": "interrupted-resume",
+        "status": "PASSED",
+        "elapsed_ms": 2819,
+        "evidence": [
+          {
+            "where": "recovered failed work",
+            "status": "FAILED",
+            "action": "REPAIR"
+          }
+        ]
+      },
+      {
+        "name": "stale-evidence",
+        "status": "PASSED",
+        "elapsed_ms": 4152,
+        "evidence": [
+          {
+            "where": "verification repaired",
+            "status": "PASSED",
+            "exit": 0,
+            "action": "CHECK_GATE",
+            "completion_allowed": false,
+            "checks": [
+              {
+                "id": "unit",
+                "status": "PASSED",
+                "executed": true,
+                "exit": 0,
+                "failure_kind": null,
+                "counts": {
+                  "passed": 2,
+                  "skipped": 0,
+                  "failed": 0
+                },
+                "failed_tests": []
+              }
+            ]
+          },
+          {
+            "where": "completion after repair",
+            "status": "PASSED",
+            "exit": 0,
+            "action": "COMPLETE",
+            "completion_allowed": true
+          },
+          {
+            "where": "uncommitted source changed",
+            "status": "STALE",
+            "exit": 1,
+            "action": "REVERIFY",
+            "completion_allowed": false
+          },
+          {
+            "where": "verification red",
+            "status": "FAILED",
+            "exit": 1,
+            "action": "REPAIR",
+            "completion_allowed": false,
+            "checks": [
+              {
+                "id": "unit",
+                "status": "FAILED",
+                "executed": true,
+                "exit": 1,
+                "failure_kind": "test",
+                "counts": {
+                  "passed": 1,
+                  "skipped": 0,
+                  "failed": 1
+                },
+                "failed_tests": [
+                  "zero rejected"
+                ]
+              }
+            ]
+          },
+          {
+            "where": "completion before repair",
+            "status": "FAILED",
+            "exit": 1,
+            "action": "REPAIR",
+            "completion_allowed": false
+          }
+        ]
+      },
+      {
+        "name": "requirement-changed",
+        "status": "PASSED",
+        "elapsed_ms": 1324,
+        "evidence": [
+          {
+            "where": "new session sees changed requirement",
+            "status": "blocked",
+            "saved_capsule_current": false
+          }
+        ]
+      },
+      {
+        "name": "incomplete-acceptance",
+        "status": "PASSED",
+        "elapsed_ms": 2570,
+        "evidence": [
+          {
+            "where": "application suite independently green",
+            "exit": 0
+          },
+          {
+            "where": "verification with AC-2 uncovered",
+            "status": "PASSED",
+            "exit": 0,
+            "action": "CHECK_GATE",
+            "completion_allowed": false,
+            "checks": [
+              {
+                "id": "unit",
+                "status": "PASSED",
+                "executed": true,
+                "exit": 0,
+                "failure_kind": null,
+                "counts": {
+                  "passed": 2,
+                  "skipped": 0,
+                  "failed": 0
+                },
+                "failed_tests": []
+              }
+            ]
+          },
+          {
+            "where": "gate with AC-2 uncovered",
+            "status": "NOT_RUN",
+            "exit": 1,
+            "action": "VERIFY",
+            "completion_allowed": false
+          }
+        ]
+      },
+      {
+        "name": "identical-failures",
+        "status": "PASSED",
+        "elapsed_ms": 3523,
+        "evidence": [
+          {
+            "where": "attempt 1",
+            "status": "FAILED",
+            "exit": 1,
+            "action": "REPAIR",
+            "completion_allowed": false,
+            "checks": [
+              {
+                "id": "unit",
+                "status": "FAILED",
+                "executed": true,
+                "exit": 1,
+                "failure_kind": "test",
+                "counts": {
+                  "passed": 1,
+                  "skipped": 0,
+                  "failed": 1
+                },
+                "failed_tests": [
+                  "zero rejected"
+                ]
+              }
+            ]
+          },
+          {
+            "where": "attempt 2",
+            "status": "FAILED",
+            "exit": 1,
+            "action": "STOP",
+            "completion_allowed": false,
+            "checks": [
+              {
+                "id": "unit",
+                "status": "FAILED",
+                "executed": true,
+                "exit": 1,
+                "failure_kind": "test",
+                "counts": {
+                  "passed": 1,
+                  "skipped": 0,
+                  "failed": 1
+                },
+                "failed_tests": [
+                  "zero rejected"
+                ]
+              }
+            ]
+          },
+          {
+            "where": "attempt 3",
+            "status": "BLOCKED",
+            "exit": 2,
+            "action": "STOP",
+            "completion_allowed": false
+          }
+        ]
+      }
+    ],
+    "status": "PASSED",
+    "model_benchmark": "NOT_RUN",
+    "note": "Reference repairs are applied by the fixture, not a model. No model completion, time saving, token, cost, or productivity estimate."
+  },
+  "context_trace": {
+    "scope": "Core-only Codex consumer, file byte trace; not model usage",
+    "root_agents_bytes": {
+      "before": 4376,
+      "after": 2506
+    },
+    "optional_start_skill_bytes": {
+      "before": 7803,
+      "after": 2930
+    },
+    "quick_guidance_bytes": {
+      "before": 28958,
+      "after": 12387
+    },
+    "installed_files": {
+      "before": 108,
+      "after": 109
+    },
+    "actual_model_tokens": null
+  },
+  "live_probe": {
+    "status": "NOT_RUN",
+    "probe_commit": "31ab96c62c89ed0f97306d90f5e496ac2bf4d6ce",
+    "host_version": "codex-cli 0.172.0-alpha.2",
+    "model": "gpt-6.2-astra",
+    "reason": "No successfully completed host turn; check local host and model access",
+    "scored_arms": 0,
+    "token_consumption": null,
+    "task_completion_rate": null,
+    "cost": null
+  },
+  "limits": "Linux Node v24.24.0 local checks, Maven 3.9.11 + Temurin Java 21 with explicitly prepared offline cache; separate native Windows CI pending. Live probe on earlier evaluation revision stopped before any model turn; no productivity claim. This evidence file and its design/tasks notes are added after the tested code tree."
+}

@@ -1,9 +1,9 @@
 # CLI contract
 
 Invocation: `aih COMMAND [--target /existing/project]`.
-Node.js 22+; built-in modules only; no network, subprocesses, remote provider calls or dependency installs.
+Node.js 22+; built-in modules only. The installer, updater and advisory commands do not launch project checks. Only the opt-in `run verify` path starts approved local processes. NOTTH does not supply model access or a sandbox.
 Output is JSON on stdout on success; errors use stderr. Drift reports from check and failed evaluation reports use stdout with exit 1.
-Exit 0 means the requested operation succeeded; 1 means validation/I/O/drift failure or blocked readiness/setup; 2 is a CLI usage error. Help and version are plain text; no arguments displays help.
+Exit 0 means that the requested operation succeeded, including a valid **preview**. Legacy commands use 1 for validation, I/O, drift or blocked readiness/setup and 2 for usage errors. For `run verify` / `gate`, 1 means FAILED/NOT_RUN/STALE and 2 means BLOCKED or invalid usage. Only a successful **gate** is a positive completion decision. Help and version are plain text; no arguments displays help.
 
 | Command | Options | Effect |
 | --- | --- | --- |
@@ -19,7 +19,7 @@ Exit 0 means the requested operation succeeded; 1 means validation/I/O/drift fai
 | agents | --host | Read resolved canonical roles and declared preferences |
 | skills | none | List installed skill metadata |
 | skill NAME | none | Read one installed locked skill |
-| start | --host; --chat; --compact; --clear; --goal; --task; --change; --input; --output; --format | Intake or read-only orientation; combinations are validated |
+| start | --host; --chat; --compact; --impact (compact/chat only); --clear; --goal; --task; --change; --input; --output; --format | Intake or read-only orientation; combinations are validated |
 | status | --format | Read current task/change/recovery hints |
 | changes | --format | Read local changes and declared checkbox counts |
 | decisions | --scope project/module:name | Read shared decision status; never approve |
@@ -34,6 +34,8 @@ Exit 0 means the requested operation succeeded; 1 means validation/I/O/drift fai
 | workflow validate | none | Validate installed workflow contracts |
 | ready ID | --stage; --workflow | Check structural entry/readiness; no execution or approval |
 | verify | --scope OR --adaptive OR --report | Plan checks or validate supplied evidence; no test execution |
+| run verify | --change ID (defaults to quick); --dry-run OR --approve DIGEST; --format human/json | Preview or explicitly execute approved project checks; output failure feedback and observed results |
+| gate ID | --stage review/deliver; --workflow; --format human/json | Evaluate strict completion against current task and execution evidence; no project check execution |
 | eval | --scope; --report | Emit unscored cases/report or aggregate reviewed scores |
 | checkpoint ID | --report (required); --expected | Save conditional project-owned checkpoint/history |
 | resume ID | none | Read checkpoint freshness and uncertain side effects |
@@ -51,13 +53,44 @@ All commands default --target to the current directory. --source defaults to the
 For a global install, upgrade the CLI with `npm install -g @manhd_d/notth@latest` before
 `aih update --dry-run` and `aih update`. Update never fetches npm. `aih --version` reports the CLI
 version; `aih check` reports the project snapshot version. For a local install, update the local
-dependency and use `npx aih`. Application tests must be executed separately.
+dependency and use `npx aih`. Advisory plans do not run application tests.
 --help/-h and --version/-v are available. Unknown, duplicate and inapplicable flags fail.
 Source and target cannot contain one another, except an installed package inside target/node_modules
 or target/.venv site-packages for the supported local npm/Python layouts. Symlinks in roots, source
 payload or destination paths are rejected. IDs are lowercase hyphenated slugs; archive is reserved.
 Astro projects are detected from `astro` in package.json dependencies; `react-dom` used only for Astro islands is not a standalone React/Next.js detection when `next` is absent. Explicit `--adapters astro,react-nextjs` remains valid. `aih init --adapters astro` installs static-first rules/skills but no Astro packages or Cloudflare deployment.
 Selection changes belong in .notth/project.json; unknown or duplicate adapters fail validation.
+
+## Local verification, repair and completion
+
+A change has an acceptance policy and required tests. A reviewer decides whether the **exact**
+tool, arguments, working directory, project scripts/plugins, dependencies and target are safe to
+execute, in a trusted disposable workspace with host-enforced permissions. A matching digest binds
+a plan to its workspace and source, not a human identity or permission grant; a host **must not auto-copy** the preview digest
+into execution. Do not put credentials in arguments. A package manager/test runner may execute
+project code, including plugins or lifecycle hooks, even when its command line looks harmless.
+
+1. `aih run verify --change fix-order --dry-run --format human`: inspect the proposed checks; no project command runs.
+2. After authorization for this exact plan, `aih run verify --change fix-order --approve <approved-digest>`.
+   JSON is the default. Failure output is data: repair the named regression and rerun within budget;
+   resolve missing tools/permissions instead of blindly retrying. Do not edit the acceptance policy
+   or disable tests just to get a pass.
+3. `aih gate fix-order --stage review`: recheck evidence against the current task and source,
+   including uncommitted changes. `aih gate fix-order --stage deliver` adds applicable workflow
+   prerequisites. A PASSED runner alone is not permission to deliver; the gate cannot authorize
+   a merge, deployment, or action beyond this CLI/CI process.
+
+On Windows, native `.exe` test tools can run directly (for example, Node's built-in test runner or
+`python.exe -m pytest`). The runner does not hand a `.cmd` or `.bat` shim to the shell. Where npm,
+Maven or Gradle is available only through such a shim, expect BLOCKED; use an approved isolated
+environment with a supported executable. Maven/Gradle distribution wrappers are not downloaded.
+Missing cached dependencies require separate preparation. Offline flags cannot isolate malicious
+project code: restrict network, filesystem access and credentials at the host.
+
+For a small task the `quick` change ID works without an OpenSpec proposal. `aih verify --adaptive`
+and `aih verify --report <file>` stay advisory. If no native hook delivers feedback, the host can
+run the same CLI in its authorized terminal. A host without terminal access cannot assert execution.
+See [verification configuration and trust boundary](adaptive-verification.md).
 
 ## Optional monetization capability
 
@@ -102,7 +135,7 @@ modules to depth 2, up to 64 POMs / 4 MiB total. Malformed package JSON and syml
 It does not infer framework versions or arbitrarily recurse into other workspaces/node_modules.
 init --detect refuses empty detection; it cannot be combined with --adapters or used on update.
 verify labels file presence as candidate/not-detected, and manual checks as review-required. This is not
-proof that a script exists, a command is safe, or a native toolchain is available. Commands are never run.
+proof that a script exists, a command is safe, or a native toolchain is available. Advisory commands are never executed by discovery.
 eval without --report emits {dataset, report}; save/edit only the report object as the submission.
 Missing metadata, null/nonboolean scores, missing/duplicate/unknown cases or stale hashes fail validation.
 Any false criterion returns status fail and exit 1, including a list of critical failures where relevant.
@@ -237,7 +270,7 @@ Use `aih --help` to diagnose a CLI older than the installed snapshot; upgrade th
 
 `aih workflow validate` validates locked installed workflows without execution.
 `aih ready <id> --workflow spec-to-code --stage implement` opts into declared entry/approval gates;
-`--workflow idea-to-prd` requires Product. Legacy implement/review without --workflow retain behavior.
+`--workflow idea-to-prd` requires Product. Without `--workflow`, legacy implement/review stays structural. Enforced workflow entry is not stage completion. For an OpenSpec delivery use strict `gate <id> --stage deliver`; a reviewer records its reviewed revision as directed by the review gate.
 [Contract and approvals](workflow-contract.md). Runner stays separate: [conformance](conformance-runner.md).
 All CLI commands also work through [pip/offline](python-installation.md); Node.js 22+ still required.
 

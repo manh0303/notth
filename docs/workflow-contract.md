@@ -64,3 +64,30 @@ chữ ký hoặc freshness sau sửa spec; driver/human phải đối chiếu re
 approval khi scope thay đổi. Ready không cấp quyền merge/deploy, không chứng minh task/test đã chạy,
 không kiểm PR đã merge để archive. Các ràng buộc semantic trong Markdown vẫn phải được host thực hiện.
 Approval và pass rate không thay thế business sign-off/CI. Project/lock schema vẫn là 1.
+
+### Current completion evidence
+
+`aih ready` describes entry into a stage, not completion of that stage. With an
+explicit workflow, mandatory predecessor gates and recorded approvals accumulate.
+For spec-to-code review/delivery the source of verification is the latest runner
+attempt for the named change. A new incomplete attempt blocks; a failed attempt
+does not erase an earlier report or let the earlier pass win. Legacy structural
+readiness remains advisory. `aih gate <id> --stage deliver` checks enforceable
+eligibility now. For a full OpenSpec change, the default review completion gate
+returns `BLOCKED / RECORD_REVIEW` with a copyable `review_ref` when tests pass but
+review sign-off is missing. A reviewer reads the actual diff and test evidence, then
+records their real identity, timestamp and that reference in the existing review
+approval. Never fill it on somebody's behalf. The gate cannot prove that reviewers
+actually reviewed, tests implement
+every business rule correctly, or a host/CI merges a branch. GitHub or host policy
+must enforce the nonzero exit status where applicable.
+
+The source fingerprint covers project-relative paths, executable bits and bytes,
+including new files, committed/dirty files, requirements and local configuration.
+No file contents or per-file hashes are saved. Standard dependency/cache folders,
+module build outputs, runtime receipts, checkpoint/compaction snapshots and review
+approval records are excluded. Do not keep application inputs in these output
+folders. Review declarations are checked separately against the current run.
+Projects outside the fingerprint size limits or containing a source symlink are
+blocked, not silently sampled. This is not a hermetic build: changes to toolchains,
+external state or dependencies require running again in the intended environment.

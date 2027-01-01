@@ -14,7 +14,7 @@ coordination convention, not a guarantee that dependencies are available.
 Begin document retrieval with search and explicit paths. Introduce RAG only when retrieval measurements
 show a need. Preserve document access controls at retrieval time; citations must identify source chunks.
 
-For a new change or resumed session, apply `.notth/core/workflows/continuous-development.md`.
+For a consequential change or resumed session, apply `.notth/core/workflows/continuous-development.md`.
 Compare current source revisions, scoped working-tree edits and evidence with the previous handoff.
 Refresh affected assumptions in the existing change/project map; stale summaries never override sources.
 
@@ -29,4 +29,4 @@ confirmed choices separately; a hash or self-assigned confidence number is not e
 
 Use task-experience.md in Core workflows for minimum task-relevant context. seed reports changed_sources already; do not add a parallel cache. Measure actual host reads/tokens before claiming savings.
 
-For every task/resume apply .notth/core/workflows/session-continuity.md automatically: pin this session's task, load its source-linked context and checkpoint meaningful progress without user memory maintenance.
+Pin the request to its task. For a fresh Quick fix use its existing note; for resume, compaction or native binding, load the relevant section of .notth/core/workflows/session-continuity.md.

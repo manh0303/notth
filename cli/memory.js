@@ -8,6 +8,7 @@ import { sourceReport } from './sources.js';
 import { taskContextReport, contextPath } from './task-context.js';
 import { resumePlan, checkpointPath } from './checkpoint.js';
 import { redacted } from './verification-report.js';
+import { currentExecution } from './execution-recovery.js';
 
 export function memoryReference(root, name, expected) {
   safe(root, name);
@@ -58,6 +59,9 @@ export function memoryReport(root, { changeId, query = '', budget: limit, experi
       for (const source of context.sources) add('task-source:' + source.id, 'semantic', source.path, source.locator, 'source-linked',
         source.state !== 'current' ? 'stale' : source.external ? 'remote-check-required' : 'current', 3, source.sha256);
     }
+    const execution = currentExecution(root, changeId);
+    if (execution?.report_path) add('working:verification', 'working', execution.report_path,
+      'Latest execution receipt, inspect the current completion gate', execution.status, execution.status === 'STALE' ? 'stale' : 'checked-at-read', 5);
     if (stat(safe(root, checkpointPath(changeId)))) {
       add('working:checkpoint', 'working', checkpointPath(changeId), 'Progress, evidence and side effects', 'declared', 'inspect-baseline', 5);
       const checkpoint = resumePlan(root, changeId);
@@ -84,19 +88,21 @@ export function memoryReport(root, { changeId, query = '', budget: limit, experi
 export function handoffReport(root, id, { budget: limit } = {}) {
   ready(root); const budget = memoryBudget(limit), context = taskContextReport(root, id);
   const checkpoint = stat(safe(root, checkpointPath(id))) ? resumePlan(root, id) : null;
+  const execution = currentExecution(root,id);
   const pointers = [...new Set([...(context.pointers ?? []), '.notth/local.md', '.notth/decisions.json', ...(context.configured ? [context.path] : [])])]
     .filter(name => stat(safe(root, name))).map(name => memoryReference(root, name));
-  const report = { status: context.status === 'blocked' || checkpoint?.revalidate_required || checkpoint?.blockers.length || checkpoint?.operations_to_reconcile.length ? 'blocked' : 'planned',
+  const report = { status: execution && execution.status !== 'PASSED' || context.status === 'blocked' || checkpoint?.revalidate_required || checkpoint?.blockers.length || checkpoint?.operations_to_reconcile.length ? 'blocked' : 'planned',
     schema_version: 1, change_id: id, executed: false, intent: context.intent ?? null,
     contract: 'notth-project-handoff-v1', authority: 'guidance-only', pointers,
     // Requirements/constraints/decisions stay canonical; links locate their actual source sections.
     accepted_scope: context.links?.filter(link => ['requirement', 'decision'].includes(link.kind)) ?? [],
-    sources: context.sources ?? [], checkpoint,
+    sources: context.sources ?? [], checkpoint, ...(execution ? { execution } : {}),
     required_capabilities: ['project-read', 'conditional-project-write', 'verify-current-revision', 'inspect-side-effects-before-retry'],
     host_capabilities: 'UNVERIFIED', synchronization: 'Caller must provide the same authorized synchronized project artifacts; missing state is not recoverable from another provider chat.',
-    next_action: !context.configured ? context.next_action : checkpoint?.operations_to_reconcile.length
+    next_action: checkpoint?.operations_to_reconcile.length
       ? 'Inspect actual operation outcomes before retrying; reconcile baseline and evidence.'
-      : context.status === 'blocked' || checkpoint?.revalidate_required ? 'Reconcile changed sources and affected verification before dependent work.' : checkpoint?.next_action ?? context.next_action };
+      : context.status === 'blocked' || checkpoint?.revalidate_required ? 'Reconcile changed sources and affected verification before dependent work.'
+      : execution && execution.status !== 'PASSED' ? execution.next_action : !context.configured ? context.next_action : checkpoint?.next_action ?? context.next_action };
   redacted(report);
   if (encode(report).length <= budget) return { ...report, budget_bytes: budget, complete: true };
   return { status: 'blocked', schema_version: 1, change_id: id, executed: false, contract: report.contract, complete: false,

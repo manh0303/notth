@@ -58,3 +58,12 @@ sidecars. Existing files remain unchanged; Harness does not patch the upstream O
 Machine contract: spec-to-code.workflow.json. Use explicit `aih ready <id> --workflow spec-to-code --stage implement` to require a recorded review-spec approval; legacy implement/review calls retain their structural behavior. Approval records declare an external review, not authenticated identity or permission.
 
 Use [task experience](task-experience.md) for the canonical Quick/Standard/Full decision table, minimum context, scoped approvals and concise next-action handoff.
+
+**Entry is not completion.** Enforced `ready --workflow spec-to-code` checks mandatory
+predecessors, not merely the named stage's own entry conditions. Review needs a current
+passing application run for the change. After review, record the actual review in the
+existing `approvals.json` (stage `review`, role `reviewer`, actual reviewer and time,
+`source_ref` equal to the current gate's `review_ref`). A new run needs a new review
+reference. This is a declaration, not an identity check. Use `aih gate <id> --stage
+deliver` to test delivery eligibility; passing never performs or authorizes a merge.
+QUICK work with no OpenSpec can use a named acceptance/check policy alone.

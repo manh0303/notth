@@ -61,6 +61,24 @@ def main():
         run([python, "-m", "pip", "install", "--no-index", "--no-deps", "--force-reinstall", wheel], project, env)
         run([aih, "update"], project, env)
         assert (project / ".notth/local.md").read_text(encoding="utf-8") == "# Retained user decisions\n"
+        # Exercise the actual wheel-installed launcher through approved test execution and gate.
+        (project / "wheel.test.mjs").write_text(
+            "import test from 'node:test';import assert from 'node:assert/strict';"
+            "test('wheel verification',()=>assert.equal(2+2,4));\n", encoding="utf-8")
+        (project / ".notth/environment.json").write_text(json.dumps({
+            "schema_version": 1, "tools": {"node": {"executable": node}}, "files": {},
+            "commands": {"unit": {"tool": "node", "args": ["--test", "wheel.test.mjs"]}},
+        }), encoding="utf-8")
+        (project / ".notth/verification-policy.json").write_text(json.dumps({
+            "schema_version": 1, "changes": {"quick": {"acceptance": [{"id": "AC-1", "description": "Addition returns four"}],
+            "checks": [{"id": "unit", "criteria": ["AC-1"], "timeout_ms": 30000}]}},
+        }), encoding="utf-8")
+        preview = json.loads(run([aih, "run", "verify", "--dry-run"], project, env))
+        assert preview["status"] == "NOT_RUN"
+        executed = json.loads(run([aih, "run", "verify", "--approve", preview["approval_digest"]], project, env))
+        gate = json.loads(run([aih, "gate", "quick"], project, env))
+        assert executed["status"] == gate["status"] == "PASSED" and gate["completion_allowed"]
+        assert gate["run_id"] == executed["run_id"]
         missing = dict(env, AIH_NODE=str(work / "missing-node"))
         run([aih, "--version"], project, missing, code=2)
         # sdist must rebuild the exact wheel without reaching any index/build dependency.
@@ -71,7 +89,7 @@ def main():
         run([python, "-m", "pip", "wheel", "--no-index", "--no-deps", "--wheel-dir", work / "rebuilt", unpacked], work, env)
         rebuilt = next((work / "rebuilt").glob("*.whl"))
         assert rebuilt.read_bytes() == wheel.read_bytes(), "sdist and source wheels differ"
-    print(json.dumps({"status": "ok", "version": build_backend.package()["version"], "checks": "offline wheel/sdist install, .venv overlap, byte parity, reinstall/update preservation, missing Node, no registry/build dependencies"}))
+    print(json.dumps({"status": "ok", "version": build_backend.package()["version"], "checks": "offline wheel/sdist install, .venv overlap, byte parity, reinstall/update preservation, installed runner and gate, missing Node, no registry/build dependencies"}))
 
 
 if __name__ == "__main__":
