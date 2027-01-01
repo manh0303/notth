@@ -334,6 +334,20 @@ The new change above remains unreleased. Versioned release history follows these
 - Check release metadata consistency and establish single-release-PR version discipline; retain v0.6.0 until a dedicated release PR.
 
 
+## [0.22.0](https://github.com/manh0303/notth/compare/v0.21.0...v0.22.0) (2027-01-01)
+
+
+### Features
+
+* execution-oriented NOTTH harness with verified completion ([93880ca](https://github.com/manh0303/notth/commit/93880cad0c22a6269be6c11c65fcb26ad2e085ec))
+* refactor NOTTH into an execution-oriented harness ([546493d](https://github.com/manh0303/notth/commit/546493d3c28ccba46f78a78a93f4deb8738c0ebe))
+
+
+### Bug Fixes
+
+* **ci:** keep Python 3.9 coverage on Ubuntu 24.04 ([24a742a](https://github.com/manh0303/notth/commit/24a742aa84a5e7359280bf2560c53832884157b1))
+* **eval:** allow paired pilot report directory on another Windows volume ([395bde5](https://github.com/manh0303/notth/commit/395bde5613c245401f9184f53a945a4ac3f639f8))
+
 ## [0.21.0](https://github.com/manh0303/notth/compare/v0.20.0...v0.21.0) (2026-11-07)
 
 
